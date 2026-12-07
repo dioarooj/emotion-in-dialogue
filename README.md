@@ -1,6 +1,6 @@
 # Emotion in Dialogue: does emotion detection transfer from social media to conversation?
 
-**[▶ Try the live demo](https://huggingface.co/spaces/Aro231/emotion-in-dialogue)** · runs in your browser, no install
+**Live demo:** [huggingface.co/spaces/Aro231/emotion-in-dialogue](https://huggingface.co/spaces/Aro231/emotion-in-dialogue) (runs in the browser, no installation required)
 
 Emotion recognition models are usually trained on social-media text, but social robots and dialogue systems need to recognise emotion **in conversation**, where utterances are short, depend on context and are mostly neutral. This project measures how big that gap is and what closes it.
 
