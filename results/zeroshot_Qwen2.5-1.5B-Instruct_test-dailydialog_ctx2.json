@@ -1,0 +1,71 @@
+{
+  "run": "zeroshot_Qwen2.5-1.5B-Instruct_test-dailydialog_ctx2",
+  "n": 1000,
+  "accuracy": 0.513,
+  "macro_f1": 0.2370088400768889,
+  "macro_f1_emotions": 0.1702339421150202,
+  "per_class": {
+    "neutral": {
+      "precision": 0.901565995525727,
+      "recall": 0.49326805385556916,
+      "f1-score": 0.6376582278481012,
+      "support": 817.0
+    },
+    "anger": {
+      "precision": 0.2391304347826087,
+      "recall": 0.7333333333333333,
+      "f1-score": 0.36065573770491804,
+      "support": 15.0
+    },
+    "disgust": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 6.0
+    },
+    "fear": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 2.0
+    },
+    "joy": {
+      "precision": 0.298932384341637,
+      "recall": 0.6363636363636364,
+      "f1-score": 0.4067796610169492,
+      "support": 132.0
+    },
+    "sadness": {
+      "precision": 0.07964601769911504,
+      "recall": 0.6923076923076923,
+      "f1-score": 0.14285714285714285,
+      "support": 13.0
+    },
+    "surprise": {
+      "precision": 0.06451612903225806,
+      "recall": 0.4,
+      "f1-score": 0.1111111111111111,
+      "support": 15.0
+    },
+    "accuracy": 0.513,
+    "macro avg": {
+      "precision": 0.22625585162590653,
+      "recall": 0.4221818165514616,
+      "f1-score": 0.2370088400768889,
+      "support": 1000.0
+    },
+    "weighted avg": {
+      "precision": 0.7816285897649266,
+      "recall": 0.513,
+      "f1-score": 0.5835953329955194,
+      "support": 1000.0
+    }
+  },
+  "timestamp": "2026-12-06T23:53:09+00:00",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "train": "none (zero-shot)",
+  "test": "dailydialog",
+  "context_turns": 2,
+  "n_sampled": 1000,
+  "seed": 42
+}

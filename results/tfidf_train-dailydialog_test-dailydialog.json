@@ -1,0 +1,68 @@
+{
+  "run": "tfidf_train-dailydialog_test-dailydialog",
+  "n": 7740,
+  "accuracy": 0.7325581395348837,
+  "macro_f1": 0.42487261029665174,
+  "macro_f1_emotions": 0.3573237704260124,
+  "per_class": {
+    "neutral": {
+      "precision": 0.9246455622450961,
+      "recall": 0.7532036070242051,
+      "f1-score": 0.8301656495204882,
+      "support": 6321.0
+    },
+    "anger": {
+      "precision": 0.2577777777777778,
+      "recall": 0.4915254237288136,
+      "f1-score": 0.33819241982507287,
+      "support": 118.0
+    },
+    "disgust": {
+      "precision": 0.26785714285714285,
+      "recall": 0.3191489361702128,
+      "f1-score": 0.2912621359223301,
+      "support": 47.0
+    },
+    "fear": {
+      "precision": 0.4117647058823529,
+      "recall": 0.4117647058823529,
+      "f1-score": 0.4117647058823529,
+      "support": 17.0
+    },
+    "joy": {
+      "precision": 0.4343246592317224,
+      "recall": 0.6879293424926398,
+      "f1-score": 0.5324724648689707,
+      "support": 1019.0
+    },
+    "sadness": {
+      "precision": 0.18181818181818182,
+      "recall": 0.5882352941176471,
+      "f1-score": 0.2777777777777778,
+      "support": 102.0
+    },
+    "surprise": {
+      "precision": 0.19484240687679083,
+      "recall": 0.5862068965517241,
+      "f1-score": 0.2924731182795699,
+      "support": 116.0
+    },
+    "accuracy": 0.7325581395348837,
+    "macro avg": {
+      "precision": 0.3818614909555806,
+      "recall": 0.5482877437096565,
+      "f1-score": 0.42487261029665174,
+      "support": 7740.0
+    },
+    "weighted avg": {
+      "precision": 0.8240847111038248,
+      "recall": 0.7325581395348837,
+      "f1-score": 0.7639435081785476,
+      "support": 7740.0
+    }
+  },
+  "timestamp": "2026-12-06T23:43:11+00:00",
+  "model": "tfidf+logreg",
+  "train": "dailydialog",
+  "test": "dailydialog"
+}

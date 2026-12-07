@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emotion in Dialogue</title>
+<style>
+  :root { --fg:#1f2330; --muted:#5b6170; --line:#e3e5ea; --accent:#4f46e5; --bg:#fafafb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--fg); background:var(--bg); }
+  main { max-width: 680px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  p.lead { color: var(--muted); margin: 0 0 24px; }
+  label { display:block; font-weight:600; margin: 16px 0 6px; }
+  label span { font-weight:400; color:var(--muted); }
+  textarea { width:100%; min-height:64px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; resize:vertical; background:#fff; }
+  button { margin-top:16px; padding:10px 20px; border:0; border-radius:8px; background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:wait; }
+  #status { color:var(--muted); font-size:.9rem; margin-top:10px; min-height:1.4em; }
+  .examples { margin-top: 12px; display:flex; flex-wrap:wrap; gap:8px; }
+  .examples button { margin:0; padding:6px 10px; background:#fff; color:var(--fg); border:1px solid var(--line); font-weight:400; font-size:.85rem; }
+  .bar { display:grid; grid-template-columns: 80px 1fr 52px; align-items:center; gap:10px; margin:6px 0; }
+  .track { height:14px; background:#eceef2; border-radius:7px; overflow:hidden; }
+  .fill { height:100%; background:var(--accent); border-radius:7px; transition: width .3s; }
+  .bar:not(:first-child) .fill { background:#a5a8d6; }
+  .pct { text-align:right; font-variant-numeric: tabular-nums; color:var(--muted); }
+  #results { margin-top: 24px; }
+  footer { margin-top: 32px; font-size:.85rem; color:var(--muted); }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Emotion in Dialogue</h1>
+  <p class="lead">Recognises one of 7 emotions (Ekman's six plus neutral) in a conversational utterance, optionally using the previous turn as context. DistilRoBERTa fine-tuned on DailyDialog, running entirely in your browser.</p>
+
+  <label for="prev">Previous turn <span>(optional)</span></label>
+  <textarea id="prev" placeholder="What the other person just said"></textarea>
+  <label for="utt">Utterance</label>
+  <textarea id="utt" placeholder="The sentence to classify"></textarea>
+
+  <div class="examples" id="examples"></div>
+  <button id="go" disabled>Loading model…</button>
+  <div id="status" role="status">Downloading the model (about 80 MB, only the first time)…</div>
+  <div id="results" aria-live="polite"></div>
+
+  <footer>
+    <a href="https://github.com/dioarooj/emotion-in-dialogue">Code, experiments and results on GitHub</a> ·
+    <a id="modelLink" href="#">Model card</a>
+  </footer>
+</main>
+
+<script type="module">
+  import * as tf from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3";
+  import { loadClassifier } from "./classify.js";
+
+  // Change this to your model on the Hugging Face Hub.
+  const MODEL_ID = "Aro231/emotion-in-dialogue";
+
+  const $ = (id) => document.getElementById(id);
+  $("modelLink").href = `https://huggingface.co/${MODEL_ID}`;
+
+  const examples = [
+    ["I failed my driving test again.", "Oh no, I'm so sorry to hear that."],
+    ["", "You did WHAT with my car?!"],
+    ["Guess who got the job?", "No way! That's amazing!"],
+    ["There's a strange noise coming from the basement.", "I'm not going down there alone."],
+  ];
+  for (const [p, u] of examples) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = u;
+    b.onclick = () => { $("prev").value = p; $("utt").value = u; run(); };
+    $("examples").appendChild(b);
+  }
+
+  let classify;
+  try {
+    classify = await loadClassifier(tf, MODEL_ID);
+    $("go").disabled = false;
+    $("go").textContent = "Classify";
+    $("status").textContent = "Model ready.";
+  } catch (err) {
+    $("status").textContent = "Could not load the model: " + err.message;
+  }
+
+  async function run() {
+    if (!classify || !$("utt").value.trim()) return;
+    $("go").disabled = true;
+    const scores = await classify($("prev").value, $("utt").value);
+    $("results").innerHTML = scores.map((s) => `
+      <div class="bar"><span>${s.label}</span>
+        <div class="track"><div class="fill" style="width:${(s.score * 100).toFixed(1)}%"></div></div>
+        <span class="pct">${(s.score * 100).toFixed(0)}%</span></div>`).join("");
+    $("go").disabled = false;
+  }
+  $("go").onclick = run;
+  $("utt").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) run(); });
+</script>
+</body>
+</html>
