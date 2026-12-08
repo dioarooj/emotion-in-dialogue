@@ -31,6 +31,8 @@ All models predict 7 classes: Ekman's six basic emotions plus neutral. Because D
 
 \* Stratified sample of 1,000 DailyDialog test utterances; all other DailyDialog rows use the full test set (7,740 utterances).
 
+The browser demo uses an 8-bit quantised ONNX export of the context model. Run on the same test set with Transformers.js, it scores 0.787 accuracy, 0.450 macro-F1 and 0.380 emotions-only macro-F1, so quantisation costs nothing here. The small gain over the PyTorch row is probably rounding noise, not a real improvement.
+
 `python -m src.results_table` regenerates this table from `results/*.json`. Confusion matrices are saved in `results/figures/`.
 
 | DistilRoBERTa trained on GoEmotions, tested on DailyDialog | DistilRoBERTa trained on DailyDialog with 2 turns of context |
@@ -57,7 +59,29 @@ What the confusion matrices (`results/figures/`) show:
 - **Disgust does not transfer at all from Reddit** (2% recall). The Reddit model mostly calls it anger (32%) or neutral (28%), so the boundary between the two "rejection" emotions is drawn differently in the two datasets.
 - **Anger is confused with surprise** (18% for the dialogue model). Exclamations such as "You did what?!" carry both, and a single label forces a choice.
 
-Next step: a qualitative review of individual misclassified utterances to separate model errors from ambiguous or noisy gold labels.
+### Looking at individual errors
+
+I ran the browser model on the full test set and read random samples from the eight most frequent confusions. All examples with context and confidence are in [results/error_review.md](results/error_review.md). Patterns that stand out:
+
+- **Politeness reads as emotion.** The largest single confusion is neutral predicted as joy (671 utterances, 11% of neutral). Most samples are courtesy formulas such as "No problem .", "Thank you very much ." or "That would be great .", which annotators labelled neutral. Utterances with "thank" are predicted joy 89% of the time, but only 58% are gold joy.
+- **Apologies read as sadness.** "I'm sorry" is mostly a polite formula in DailyDialog ("Oh , I'm sorry , 447-9626 ."). The model labels 68% of utterances containing "sorry" as sadness; only 20% are gold sadness. This matters for robots, which apologise a lot: in the made-up robot quiz transcript that comes with the timeline app, the robot's "I'm sorry, I didn't understand" was labelled sadness too.
+- **Questions and exclamations read as surprise.** "what is it ?" and "Tonight ? I'm afraid I can't ." are predicted surprise; the gold label is neutral.
+- **Some gold labels are debatable.** Many gold-joy utterances predicted neutral have no emotional words at all ("I want to go traveling .", "Would you like another beer ?"), and greetings like "Brian ! How have you been ?" are gold joy but predicted surprise. Annotators seem to label by the mood of the whole exchange, which a single label per utterance cannot capture. Part of the measured error is this ambiguity, not model failure.
+- **Indirect anger is missed.** "Why don't you watch where you're going ?" is predicted neutral with 94% confidence. Anger without explicit anger words, or expressed through sarcasm, goes unnoticed.
+
+These are my readings of random samples, not a systematic annotation; a proper next step would be to re-label a sample with two annotators and measure agreement.
+
+## Calibration
+
+When the model says it is 80% sure, is it right 80% of the time? This matters because the [Conversation Emotion Timeline](https://github.com/dioarooj/conversation-emotion-timeline) app draws these probabilities as bar heights. `python -m src.calibration` checks this on the browser model's test-set predictions.
+
+![Reliability diagram](results/figures/calibration_onnx-q8_ctx2_test-dailydialog.png)
+
+- **Overall the model looks well calibrated** (expected calibration error, ECE, 0.05), but only because 71% of predictions are neutral and those are, if anything, slightly under-confident: 87% mean confidence, 94% correct.
+- **When it predicts an emotion, it is strongly over-confident.** Emotion predictions have 76% mean confidence but are correct only 42% of the time (ECE 0.34). Surprise is the worst: 80% mean confidence, 24% correct. Sadness: 77% confidence, 22% correct.
+- **A likely cause is the class-weighted loss used in training.** It boosts rare emotions so they are not ignored, which shifts probability away from neutral: the model's average neutral probability is 0.67, while 82% of test utterances are neutral. Class weights help recall of rare emotions but make the raw probabilities too high for them.
+
+Practical consequence: treat a single high-confidence emotion label as a hint, not a fact. Patterns across many turns, as in the timeline app, are more trustworthy than any one bar.
 
 ## Data
 
@@ -101,6 +125,8 @@ python app.py --model models/distilroberta-base_train-dailydialog_ctx2/best
 
 Opens a local Gradio app where you type an utterance and, optionally, the previous turn. The online demo is a React + TypeScript app in `web/` that runs the same model in the browser with Transformers.js, in a Web Worker so the page stays responsive. See [web/README.md](web/README.md) to run or rebuild it.
 
+**Used in:** [Conversation Emotion Timeline](https://github.com/dioarooj/conversation-emotion-timeline) ([live demo](https://huggingface.co/spaces/Aro231/conversation-emotion-timeline)), a tool for human–robot interaction studies. Upload a session transcript and it shows each speaker's emotions over the conversation, with a CSV export for analysis.
+
 ## Repository layout
 
 ```
@@ -111,15 +137,19 @@ src/
   finetune.py        Experiment 2: fine-tuned transformer, with or without context
   llm_zero_shot.py   Experiment 3: zero-shot LLM
   metrics.py         macro-F1, confusion matrices, JSON logging
+  calibration.py     reliability diagram and calibration error for the browser model
+  error_review.py    samples misclassified utterances into results/error_review.md
   results_table.py   builds results/RESULTS.md
 app.py               Gradio demo (local)
 web/                 React + TypeScript web demo (the live Hugging Face Space)
+  scripts/predict-dailydialog.mjs   runs the browser model on the DailyDialog test set
 space/               earlier plain HTML/JS version of the demo
 MODEL_CARD.md        model card uploaded with the model
 src/push_to_hub.py   uploads the trained model to the Hugging Face Hub
   src/export_onnx.py   converts it to ONNX for the browser demo
 run_all.sh           runs every experiment
-results/             metrics (JSON) and figures
+results/             metrics (JSON), figures, error review
+  predictions/       every test-set prediction of the browser model, with probabilities
 ```
 
 ## Limitations and ethics
@@ -131,10 +161,11 @@ results/             metrics (JSON) and figures
 ## Next steps
 
 - Repeat the fine-tuning runs with 3 to 5 seeds and report mean ± standard deviation, so the context effect can be tested properly.
-
+- Fix the over-confidence on emotion predictions: fit temperature scaling or a prior correction on the validation set, and compare against training without class weights.
+- Re-label a sample of errors with two annotators to separate model errors from ambiguous gold labels.
 - Evaluate on spoken, multimodal data (e.g. MELD) and add prosody.
 - Test on German dialogue.
-- Run inside a Furhat interaction and measure whether emotion-aware responses change user ratings.
+- Run inside a Furhat interaction and measure whether emotion-aware responses change user ratings. A first step is done: [Conversation Emotion Timeline](https://github.com/dioarooj/conversation-emotion-timeline) analyses HRI session transcripts after the fact.
 
 ## Author
 
