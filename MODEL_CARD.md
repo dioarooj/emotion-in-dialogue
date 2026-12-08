@@ -53,4 +53,5 @@ clf({"text": "I failed my driving test again.", "text_pair": "Oh no, I'm so sorr
 - DailyDialog is written English dialogue, not spontaneous speech, so performance on spoken or robot interaction may be lower.
 - Fear and disgust are rare in the training data and are recognised poorly.
 - Results are from a single seed.
+- Probabilities for emotion labels are over-confident (mean confidence 76%, 42% correct on the test set), likely because of the class-weighted loss. Polite formulas are often labelled as emotions: "thank you" as joy, "I'm sorry" as sadness. Details: https://github.com/dioarooj/emotion-in-dialogue#calibration
 - Emotion recognition should not be used to make decisions about people without their knowledge and consent.
