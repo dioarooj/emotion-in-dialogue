@@ -1,6 +1,6 @@
 # Emotion in Dialogue: does emotion detection transfer from social media to conversation?
 
-**Live demo:** [huggingface.co/spaces/Aro231/emotion-in-dialogue](https://huggingface.co/spaces/Aro231/emotion-in-dialogue) (runs in the browser, no installation required)
+**Live demo:** [huggingface.co/spaces/Aro231/emotion-in-dialogue](https://huggingface.co/spaces/Aro231/emotion-in-dialogue) (a React + TypeScript app that runs the model in your browser, no installation required)
 
 Emotion recognition models are usually trained on social-media text, but social robots and dialogue systems need to recognise emotion **in conversation**, where utterances are short, depend on context and are mostly neutral. This project measures how big that gap is and what closes it.
 
@@ -99,7 +99,7 @@ No GPU? Open a free Google Colab or Kaggle notebook, clone the repo and run `./r
 python app.py --model models/distilroberta-base_train-dailydialog_ctx2/best
 ```
 
-Opens a local Gradio app where you type an utterance and, optionally, the previous turn. The online demo in `space/` is a static page that runs the same model in the browser with Transformers.js.
+Opens a local Gradio app where you type an utterance and, optionally, the previous turn. The online demo is a React + TypeScript app in `web/` that runs the same model in the browser with Transformers.js, in a Web Worker so the page stays responsive. See [web/README.md](web/README.md) to run or rebuild it.
 
 ## Repository layout
 
@@ -113,7 +113,8 @@ src/
   metrics.py         macro-F1, confusion matrices, JSON logging
   results_table.py   builds results/RESULTS.md
 app.py               Gradio demo (local)
-space/               Hugging Face Space (static page; the model runs in the browser)
+web/                 React + TypeScript web demo (the live Hugging Face Space)
+space/               earlier plain HTML/JS version of the demo
 MODEL_CARD.md        model card uploaded with the model
 src/push_to_hub.py   uploads the trained model to the Hugging Face Hub
   src/export_onnx.py   converts it to ONNX for the browser demo

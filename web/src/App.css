@@ -1,0 +1,44 @@
+main { max-width: 680px; margin: 0 auto; padding: 40px 20px 48px; }
+h1 { font-size: 1.8rem; margin: 0 0 6px; }
+h2 { font-size: 1.1rem; margin: 0 0 8px; }
+.lead { color: var(--muted); margin: 0 0 20px; }
+.hint { color: var(--muted); font-weight: 400; font-size: 0.9rem; }
+
+.status { color: var(--muted); font-size: 0.9rem; margin: 0 0 16px; }
+.status progress { display: block; width: 100%; margin-top: 6px; accent-color: var(--accent); }
+.status.ok { color: #2f9e44; }
+.status.err { color: #d6336c; }
+
+label { display: block; font-weight: 600; margin: 14px 0 6px; }
+textarea {
+  width: 100%; padding: 10px 12px; font: inherit; color: inherit; resize: vertical;
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+}
+textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+button {
+  font: inherit; cursor: pointer; border-radius: 10px; border: 0;
+}
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+form button { margin-top: 14px; padding: 10px 22px; background: var(--accent); color: #fff; font-weight: 600; }
+
+.examples { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 18px; }
+.chip { padding: 6px 12px; font-size: 0.85rem; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; }
+.chip:hover:not(:disabled) { border-color: var(--accent); }
+
+.result { margin-top: 28px; padding: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.top { display: flex; align-items: center; gap: 14px; padding-left: 12px; border-left: 4px solid; margin-bottom: 18px; }
+.top-emoji { font-size: 2.4rem; line-height: 1; }
+.top-label { font-size: 1.5rem; font-weight: 700; text-transform: capitalize; }
+.top-sub { color: var(--muted); font-size: 0.9rem; }
+
+.bars { list-style: none; margin: 0; padding: 0; }
+.bars li { display: grid; grid-template-columns: 110px 1fr 56px; align-items: center; gap: 10px; margin: 7px 0; }
+.bar-label { text-transform: capitalize; font-size: 0.95rem; }
+.track { height: 12px; background: var(--line); border-radius: 6px; overflow: hidden; }
+.fill { display: block; height: 100%; border-radius: 6px; transition: width 0.35s ease; }
+.pct { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+
+.about { margin-top: 36px; color: var(--muted); }
+.about p { margin: 0 0 10px; }
+footer { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 0.85rem; color: var(--muted); }
