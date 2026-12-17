@@ -8,6 +8,7 @@ Emotion recognition models are usually trained on social-media text, but social 
 1. How well does a model trained on Reddit comments (GoEmotions) recognise emotion in everyday dialogue (DailyDialog)?
 2. Does adding the **previous conversational turns** as context improve emotion recognition?
 3. How does a small fine-tuned model compare with a **zero-shot LLM**?
+4. How far do **small networks written and trained from scratch** in PyTorch get, without any pretraining, and does a hierarchical model of the conversation make context useful?
 
 > Motivation: in my research on human–robot interaction with the Furhat social robot, the robot needs to react to how a user feels, turn by turn. This repo is a controlled, reproducible version of that problem on open data.
 
@@ -39,6 +40,33 @@ The browser demo uses an 8-bit quantised ONNX export of the context model. Run o
 |---|---|
 | ![](results/figures/cm_distilroberta-base_train-goemotions_test-dailydialog.png) | ![](results/figures/cm_distilroberta-base_train-dailydialog_ctx2_test-dailydialog.png) |
 
+### Models written from scratch in PyTorch
+
+Four small networks (about 2M parameters each) implemented in `src/scratch/` and trained from random initialisation, with no pretrained weights or word embeddings. Every number is the mean ± standard deviation over 3 seeds; all test sets are complete. The whole experiment (7 runs × 3 seeds) took about two hours on a 4-core CPU, no GPU needed.
+
+| Model | Parameters | Trained on | Context turns | Tested on | Accuracy | Macro-F1 | Macro-F1 (emotions only) |
+|---|---|---|---|---|---|---|---|
+| TextCNN | 1.74M | DailyDialog | 0 | DailyDialog | 0.822 ± 0.006 | 0.470 ± 0.014 | 0.399 ± 0.016 |
+| TextCNN | 1.74M | DailyDialog | 0 | GoEmotions | 0.451 ± 0.007 | 0.227 ± 0.005 | 0.176 ± 0.006 |
+| BiLSTM + attention | 1.93M | DailyDialog | 0 | DailyDialog | 0.804 ± 0.004 | 0.420 ± 0.027 | 0.343 ± 0.033 |
+| BiLSTM + attention | 1.93M | DailyDialog | 0 | GoEmotions | 0.457 ± 0.008 | 0.265 ± 0.021 | 0.219 ± 0.024 |
+| Transformer (2 layers) | 1.88M | DailyDialog | 0 | DailyDialog | 0.804 ± 0.006 | 0.427 ± 0.017 | 0.351 ± 0.020 |
+| Transformer (2 layers) | 1.88M | DailyDialog | 0 | GoEmotions | 0.453 ± 0.003 | 0.260 ± 0.006 | 0.215 ± 0.007 |
+| Hierarchical BiLSTM-GRU | 2.08M | DailyDialog | 2 | DailyDialog | 0.801 ± 0.000 | 0.459 ± 0.003 | 0.388 ± 0.004 |
+| Hierarchical BiLSTM-GRU | 2.08M | DailyDialog | 2 | GoEmotions | 0.455 ± 0.003 | 0.270 ± 0.008 | 0.226 ± 0.009 |
+| TextCNN | 1.81M | GoEmotions | 0 | DailyDialog | 0.390 ± 0.005 | 0.208 ± 0.007 | 0.161 ± 0.008 |
+| TextCNN | 1.81M | GoEmotions | 0 | GoEmotions | 0.649 ± 0.003 | 0.577 ± 0.004 | 0.568 ± 0.005 |
+| BiLSTM + attention | 1.99M | GoEmotions | 0 | DailyDialog | 0.350 ± 0.007 | 0.205 ± 0.007 | 0.167 ± 0.007 |
+| BiLSTM + attention | 1.99M | GoEmotions | 0 | GoEmotions | 0.657 ± 0.001 | 0.597 ± 0.005 | 0.592 ± 0.006 |
+| Transformer (2 layers) | 1.94M | GoEmotions | 0 | DailyDialog | 0.350 ± 0.012 | 0.194 ± 0.008 | 0.153 ± 0.006 |
+| Transformer (2 layers) | 1.94M | GoEmotions | 0 | GoEmotions | 0.627 ± 0.006 | 0.556 ± 0.007 | 0.549 ± 0.007 |
+
+`./run_scratch.sh` reproduces this table (`results/scratch/summary.md`). Per-seed scores and training curves are in `results/scratch/*.json`; the first seed's full report and confusion matrix are in `results/` and `results/figures/` like the other runs.
+
+| TextCNN trained and tested on DailyDialog | Hierarchical context model, 2 turns of context |
+|---|---|
+| ![](results/figures/cm_scratch-cnn_train-dailydialog_test-dailydialog.png) | ![](results/figures/cm_scratch-hier_train-dailydialog_ctx2_test-dailydialog.png) |
+
 ## Key findings
 
 - **Emotion detection does not transfer well from social media to conversation.** Trained on Reddit comments, the fine-tuned DistilRoBERTa reaches 0.61 emotions-only macro-F1 in its own domain but only 0.18 on DailyDialog. Training on dialogue itself roughly doubles that, to 0.35.
@@ -46,6 +74,9 @@ The browser demo uses an 8-bit quantised ONNX export of the context model. Run o
 - **In-domain, the transformer does not beat a TF-IDF baseline on emotions.** On DailyDialog both reach about 0.35 emotions-only macro-F1. The transformer's gains show up in cross-domain transfer and on GoEmotions, which suggests DailyDialog's emotions are largely marked by surface words and the dataset is limited by its heavy class imbalance.
 - **Fear and disgust collapse across domains** (TF-IDF F1 0.07 and 0.03 when trained on Reddit), while joy holds up best (0.44).
 - **A small zero-shot LLM does not beat even the simplest in-domain baseline.** Qwen2.5-1.5B-Instruct reaches 0.17 emotions-only macro-F1, never correctly identifies fear or disgust, and is not helped by two turns of context.
+- **A 1.7M-parameter CNN trained from scratch is the best in-domain model on DailyDialog.** It reaches 0.399 ± 0.016 emotions-only macro-F1, above TF-IDF (0.357) and the fine-tuned DistilRoBERTa (0.347). Together with the TF-IDF result, this supports the view that DailyDialog emotions are carried mainly by local word patterns ("thank you so much", "I'm sorry"), which width-2 to 4 convolutions capture directly. The DistilRoBERTa number is a single seed, so the gap to it should be confirmed with more fine-tuning seeds.
+- **Pretraining matters most for transfer, not in-domain.** On GoEmotions the best from-scratch model (BiLSTM + attention, 0.592 ± 0.006) is within 0.013 of DistilRoBERTa (0.605). Trained on Reddit and tested on dialogue, all from-scratch models land at 0.15 to 0.17, the same as TF-IDF and slightly below DistilRoBERTa (0.178). They also inherit the same failure: 65 to 78% recall but under 4% precision on surprise, the label-mapping effect described under Error analysis.
+- **Context helps when the model is built for it.** Running the same BiLSTM encoder over the previous two turns and combining them with a GRU raises emotions-only macro-F1 from 0.343 ± 0.033 to 0.388 ± 0.004, a gain larger than the seed spread, and the result varies much less across seeds. Simply putting the previous turns in front of the utterance, as in the DistilRoBERTa context run, changed almost nothing (0.347 → 0.348). In the first seed the gain is largest for anger (0.32 → 0.37) and fear (0.29 → 0.36).
 - **Accuracy is misleading here.** In-domain models reach 73 to 77% accuracy mostly by predicting "no emotion", which is why macro-F1 over the six emotions is the main metric.
 
 - **Conversational context barely changes overall performance.** Adding the previous two turns moves emotions-only macro-F1 from 0.347 to 0.348. It helps anger (0.26 → 0.34) and disgust (0.24 → 0.30) but hurts fear (0.41 → 0.23), the rarest class, where a few test examples swing the score. With a single seed, none of these per-class differences should be read as reliable yet.
@@ -99,7 +130,13 @@ Choices worth knowing:
 - **Baseline:** TF-IDF on word 1–2-grams + class-balanced logistic regression.
 - **Fine-tuned model:** `distilroberta-base`, 3 epochs, lr 3e-5, batch 32, class-weighted cross-entropy, best checkpoint chosen on the validation set. With context, the previous turns are the first segment and the target utterance is the second.
 - **Zero-shot LLM:** `Qwen2.5-1.5B-Instruct`, greedy decoding, one-word answer parsed to a label, stratified sample of 1,000 test utterances.
-- Fixed seed (42). Every run writes its config and metrics to `results/<run>.json`.
+- **From-scratch PyTorch models** (`src/scratch/`, no pretrained weights or embeddings): a word-level tokenizer and vocabulary built from the training set, then
+  - **TextCNN**: embeddings, convolutions of width 2, 3 and 4, masked max-pooling;
+  - **BiLSTM + attention**: a bidirectional LSTM with additive attention pooling that ignores padding;
+  - **Transformer**: 2 pre-norm layers with hand-written multi-head self-attention, sinusoidal positions and attention pooling;
+  - **Hierarchical context model**: the BiLSTM encoder applied to each of the last 3 turns, a GRU over the turn vectors, and the target utterance's own vector concatenated before the classifier.
+  All use AdamW with a one-cycle learning-rate schedule, gradient clipping, square-root inverse-frequency class weights, and the best epoch on validation macro-F1. Each is trained with 3 seeds (0, 1, 2) and reported as mean ± standard deviation.
+- Fixed seed (42) for the baseline and fine-tuned runs. Every run writes its config and metrics to `results/<run>.json`.
 
 ## Reproduce
 
@@ -111,7 +148,11 @@ pip install -r requirements.txt
 
 python -m src.baseline --train goemotions          # ~1 min on a laptop
 ./run_all.sh                                       # everything; use a GPU for fine-tuning
+./run_scratch.sh                                   # from-scratch PyTorch models, 3 seeds each, CPU is fine
+python -m pytest tests/                            # unit tests for the from-scratch models and data loading
 ```
+
+If the Hugging Face Hub is not reachable, download the original DailyDialog release (`dialogues_{split}.txt` and `dialogues_emotion_{split}.txt` for train, validation and test) and point `DAILYDIALOG_DIR` at that folder. The loader then reads those files instead, with the same dialogues and labels.
 
 No GPU? Open a free Google Colab or Kaggle notebook, clone the repo and run `./run_all.sh` there. Fine-tuning takes roughly 20 minutes per run on a T4. On a laptop CPU, add `--max-train 8000` to the fine-tuning commands.
 
@@ -140,6 +181,13 @@ src/
   calibration.py     reliability diagram and calibration error for the browser model
   error_review.py    samples misclassified utterances into results/error_review.md
   results_table.py   builds results/RESULTS.md
+  scratch/           Experiment 4: models written and trained from scratch in PyTorch
+    vocab.py         tokenizer and vocabulary
+    layers.py        attention pooling, multi-head self-attention, Transformer block
+    models.py        TextCNN, BiLSTM + attention, Transformer, hierarchical context model
+    train.py         training loop, multi-seed evaluation
+    summary.py       builds results/scratch/summary.md (mean ± std)
+tests/               unit tests (shapes, padding masks, overfitting a tiny batch, data loading)
 app.py               Gradio demo (local)
 web/                 React + TypeScript web demo (the live Hugging Face Space)
   scripts/predict-dailydialog.mjs   runs the browser model on the DailyDialog test set
@@ -148,6 +196,7 @@ MODEL_CARD.md        model card uploaded with the model
 src/push_to_hub.py   uploads the trained model to the Hugging Face Hub
   src/export_onnx.py   converts it to ONNX for the browser demo
 run_all.sh           runs every experiment
+run_scratch.sh       runs the from-scratch experiment
 results/             metrics (JSON), figures, error review
   predictions/       every test-set prediction of the browser model, with probabilities
 ```
@@ -160,7 +209,8 @@ results/             metrics (JSON), figures, error review
 
 ## Next steps
 
-- Repeat the fine-tuning runs with 3 to 5 seeds and report mean ± standard deviation, so the context effect can be tested properly.
+- Repeat the fine-tuning runs with 3 to 5 seeds and report mean ± standard deviation, as the from-scratch runs already do, so the context effect and the CNN-versus-DistilRoBERTa gap can be tested properly.
+- Give the fine-tuned transformer the same hierarchical treatment of context (encode each turn separately, then model the sequence of turns), since that is what made context useful for the from-scratch models.
 - Fix the over-confidence on emotion predictions: fit temperature scaling or a prior correction on the validation set, and compare against training without class weights.
 - Re-label a sample of errors with two annotators to separate model errors from ambiguous gold labels.
 - Evaluate on spoken, multimodal data (e.g. MELD) and add prosody.

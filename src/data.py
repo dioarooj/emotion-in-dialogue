@@ -85,12 +85,40 @@ def dailydialog_to_frame(dialogs: list[list[str]], emotions: list[list[int]],
     return df
 
 
+def load_dailydialog_txt(root: str | Path, split: str) -> tuple[list[list[str]], list[list[int]]]:
+    """Read DailyDialog in its original release format.
+
+    Expects ``dialogues_{split}.txt`` (turns separated by ``__eou__``) and
+    ``dialogues_emotion_{split}.txt`` (one label per turn) in ``root``.
+    """
+    root = Path(root)
+    texts = (root / f"dialogues_{split}.txt").read_text(encoding="utf-8").strip().split("\n")
+    labels = (root / f"dialogues_emotion_{split}.txt").read_text().strip().split("\n")
+    dialogs, emotions = [], []
+    for line, labs in zip(texts, labels):
+        turns = [t.strip() for t in line.split("__eou__") if t.strip()]
+        labs = [int(x) for x in labs.split()]
+        if len(turns) != len(labs):
+            raise ValueError(f"turn/label mismatch in {split}: {len(turns)} vs {len(labs)}")
+        dialogs.append(turns)
+        emotions.append(labs)
+    return dialogs, emotions
+
+
 def load_dailydialog(split: str, context_turns: int = 0) -> pd.DataFrame:
     """Load a DailyDialog split ("train", "validation" or "test").
 
     Uses the Parquet export on the Hugging Face Hub, which works with recent
-    versions of `datasets` that no longer run loading scripts.
+    versions of `datasets` that no longer run loading scripts. If the
+    environment variable DAILYDIALOG_DIR points to the original release
+    files, those are read instead (same dialogues, same labels).
     """
+    import os
+
+    if os.environ.get("DAILYDIALOG_DIR"):
+        dialogs, emotions = load_dailydialog_txt(os.environ["DAILYDIALOG_DIR"], split)
+        return dailydialog_to_frame(dialogs, emotions, context_turns)
+
     from datasets import load_dataset
 
     ds = load_dataset("li2017dailydialog/daily_dialog",

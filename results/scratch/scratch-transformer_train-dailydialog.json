@@ -1,0 +1,178 @@
+{
+  "run": "scratch-transformer_train-dailydialog",
+  "model": "transformer",
+  "train": "dailydialog",
+  "context_turns": 0,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "epochs": 5,
+  "vocab_size": 12455,
+  "parameters": 1876999,
+  "per_seed": [
+    {
+      "seed": 0,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 1.1154,
+          "dev_macro_f1": 0.3458,
+          "seconds": 167.1
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.8809,
+          "dev_macro_f1": 0.4056,
+          "seconds": 162.0
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.7417,
+          "dev_macro_f1": 0.3915,
+          "seconds": 171.3
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.5937,
+          "dev_macro_f1": 0.3869,
+          "seconds": 177.6
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.4931,
+          "dev_macro_f1": 0.3892,
+          "seconds": 178.7
+        }
+      ],
+      "parameters": 1876999,
+      "dailydialog": {
+        "accuracy": 0.8124031007751938,
+        "macro_f1": 0.4041402968762669,
+        "macro_f1_emotions": 0.32256084280954544
+      },
+      "goemotions": {
+        "accuracy": 0.45692431561996777,
+        "macro_f1": 0.25393175795478096,
+        "macro_f1_emotions": 0.207339315266673
+      }
+    },
+    {
+      "seed": 1,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 1.1249,
+          "dev_macro_f1": 0.3424,
+          "seconds": 172.0
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.8824,
+          "dev_macro_f1": 0.3739,
+          "seconds": 161.9
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.7448,
+          "dev_macro_f1": 0.3875,
+          "seconds": 150.7
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.5997,
+          "dev_macro_f1": 0.3913,
+          "seconds": 151.4
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.4985,
+          "dev_macro_f1": 0.3915,
+          "seconds": 144.7
+        }
+      ],
+      "parameters": 1876999,
+      "dailydialog": {
+        "accuracy": 0.7970284237726099,
+        "macro_f1": 0.4382087624280624,
+        "macro_f1_emotions": 0.3643900294543207
+      },
+      "goemotions": {
+        "accuracy": 0.45209339774557167,
+        "macro_f1": 0.2589244739495016,
+        "macro_f1_emotions": 0.21342051034341106
+      }
+    },
+    {
+      "seed": 2,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 1.1246,
+          "dev_macro_f1": 0.3377,
+          "seconds": 148.5
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.8818,
+          "dev_macro_f1": 0.3569,
+          "seconds": 159.3
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.7451,
+          "dev_macro_f1": 0.3584,
+          "seconds": 152.7
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.6102,
+          "dev_macro_f1": 0.3766,
+          "seconds": 156.9
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.5154,
+          "dev_macro_f1": 0.375,
+          "seconds": 154.2
+        }
+      ],
+      "parameters": 1876999,
+      "dailydialog": {
+        "accuracy": 0.8023255813953488,
+        "macro_f1": 0.4400000184355287,
+        "macro_f1_emotions": 0.36584551043302227
+      },
+      "goemotions": {
+        "accuracy": 0.4494766505636071,
+        "macro_f1": 0.2676917266589549,
+        "macro_f1_emotions": 0.22433504090489068
+      }
+    }
+  ],
+  "mean": {
+    "dailydialog": {
+      "accuracy": 0.8039,
+      "macro_f1": 0.4274,
+      "macro_f1_emotions": 0.3509
+    },
+    "goemotions": {
+      "accuracy": 0.4528,
+      "macro_f1": 0.2602,
+      "macro_f1_emotions": 0.215
+    }
+  },
+  "std": {
+    "dailydialog": {
+      "accuracy": 0.0064,
+      "macro_f1": 0.0165,
+      "macro_f1_emotions": 0.0201
+    },
+    "goemotions": {
+      "accuracy": 0.0031,
+      "macro_f1": 0.0057,
+      "macro_f1_emotions": 0.007
+    }
+  }
+}

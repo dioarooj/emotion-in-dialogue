@@ -1,0 +1,71 @@
+{
+  "run": "scratch-transformer_train-dailydialog_test-dailydialog",
+  "n": 7740,
+  "accuracy": 0.8124031007751938,
+  "macro_f1": 0.4041402968762669,
+  "macro_f1_emotions": 0.32256084280954544,
+  "per_class": {
+    "neutral": {
+      "precision": 0.9037372593431483,
+      "recall": 0.8837209302325582,
+      "f1-score": 0.8936170212765957,
+      "support": 6321.0
+    },
+    "anger": {
+      "precision": 0.23148148148148148,
+      "recall": 0.211864406779661,
+      "f1-score": 0.22123893805309736,
+      "support": 118.0
+    },
+    "disgust": {
+      "precision": 0.2413793103448276,
+      "recall": 0.14893617021276595,
+      "f1-score": 0.18421052631578946,
+      "support": 47.0
+    },
+    "fear": {
+      "precision": 0.2608695652173913,
+      "recall": 0.35294117647058826,
+      "f1-score": 0.3,
+      "support": 17.0
+    },
+    "joy": {
+      "precision": 0.5252525252525253,
+      "recall": 0.5613346418056918,
+      "f1-score": 0.5426944971537002,
+      "support": 1019.0
+    },
+    "sadness": {
+      "precision": 0.25735294117647056,
+      "recall": 0.3431372549019608,
+      "f1-score": 0.29411764705882354,
+      "support": 102.0
+    },
+    "surprise": {
+      "precision": 0.3275862068965517,
+      "recall": 0.49137931034482757,
+      "f1-score": 0.3931034482758621,
+      "support": 116.0
+    },
+    "accuracy": 0.8124031007751938,
+    "macro avg": {
+      "precision": 0.3925227556731995,
+      "recall": 0.4276162701068648,
+      "f1-score": 0.4041402968762669,
+      "support": 7740.0
+    },
+    "weighted avg": {
+      "precision": 0.8210723468410956,
+      "recall": 0.8124031007751938,
+      "f1-score": 0.8161528389555673,
+      "support": 7740.0
+    }
+  },
+  "timestamp": "2026-12-17T13:16:41+00:00",
+  "model": "scratch-transformer",
+  "train": "dailydialog",
+  "test": "dailydialog",
+  "context_turns": 0,
+  "seed": 0,
+  "parameters": 1876999
+}

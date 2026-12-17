@@ -1,0 +1,160 @@
+{
+  "run": "scratch-hier_train-dailydialog_ctx2",
+  "model": "hier",
+  "train": "dailydialog",
+  "context_turns": 2,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "epochs": 4,
+  "vocab_size": 12455,
+  "parameters": 2075399,
+  "per_seed": [
+    {
+      "seed": 0,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 1.0655,
+          "dev_macro_f1": 0.3687,
+          "seconds": 306.9
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.7611,
+          "dev_macro_f1": 0.4192,
+          "seconds": 324.6
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.6125,
+          "dev_macro_f1": 0.4065,
+          "seconds": 349.3
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.5212,
+          "dev_macro_f1": 0.4253,
+          "seconds": 336.4
+        }
+      ],
+      "parameters": 2075399,
+      "dailydialog": {
+        "accuracy": 0.8001291989664082,
+        "macro_f1": 0.4593297062227145,
+        "macro_f1_emotions": 0.38924559583816354
+      },
+      "goemotions": {
+        "accuracy": 0.45873590982286633,
+        "macro_f1": 0.2787699145643276,
+        "macro_f1_emotions": 0.23599736819811465
+      }
+    },
+    {
+      "seed": 1,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 1.07,
+          "dev_macro_f1": 0.3792,
+          "seconds": 299.7
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.7845,
+          "dev_macro_f1": 0.3972,
+          "seconds": 293.1
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.6318,
+          "dev_macro_f1": 0.3994,
+          "seconds": 300.2
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.5381,
+          "dev_macro_f1": 0.4077,
+          "seconds": 301.2
+        }
+      ],
+      "parameters": 2075399,
+      "dailydialog": {
+        "accuracy": 0.8011627906976744,
+        "macro_f1": 0.4541018375942841,
+        "macro_f1_emotions": 0.38292174449853605
+      },
+      "goemotions": {
+        "accuracy": 0.45430756843800324,
+        "macro_f1": 0.2601357379343704,
+        "macro_f1_emotions": 0.2138790521291879
+      }
+    },
+    {
+      "seed": 2,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 1.0596,
+          "dev_macro_f1": 0.373,
+          "seconds": 320.0
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.773,
+          "dev_macro_f1": 0.394,
+          "seconds": 324.2
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.6172,
+          "dev_macro_f1": 0.4012,
+          "seconds": 321.9
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.5224,
+          "dev_macro_f1": 0.4042,
+          "seconds": 335.5
+        }
+      ],
+      "parameters": 2075399,
+      "dailydialog": {
+        "accuracy": 0.8003875968992248,
+        "macro_f1": 0.4624277372205691,
+        "macro_f1_emotions": 0.3927340935564915
+      },
+      "goemotions": {
+        "accuracy": 0.4528985507246377,
+        "macro_f1": 0.2713863858589703,
+        "macro_f1_emotions": 0.2277461944655652
+      }
+    }
+  ],
+  "mean": {
+    "dailydialog": {
+      "accuracy": 0.8006,
+      "macro_f1": 0.4586,
+      "macro_f1_emotions": 0.3883
+    },
+    "goemotions": {
+      "accuracy": 0.4553,
+      "macro_f1": 0.2701,
+      "macro_f1_emotions": 0.2259
+    }
+  },
+  "std": {
+    "dailydialog": {
+      "accuracy": 0.0004,
+      "macro_f1": 0.0034,
+      "macro_f1_emotions": 0.0041
+    },
+    "goemotions": {
+      "accuracy": 0.0025,
+      "macro_f1": 0.0077,
+      "macro_f1_emotions": 0.0091
+    }
+  }
+}
