@@ -1,5 +1,7 @@
 # Emotion in Dialogue: does emotion detection transfer from social media to conversation?
 
+**New research extension:** [Tigramite and Stata causal time-series analysis](causal/README.md) ([recorded discovery results](results/causal/README.md)).
+
 **Live demo:** [huggingface.co/spaces/Aro231/emotion-in-dialogue](https://huggingface.co/spaces/Aro231/emotion-in-dialogue) (a React + TypeScript app that runs the model in your browser, no installation required)
 
 Emotion recognition models are usually trained on social-media text, but social robots and dialogue systems need to recognise emotion **in conversation**, where utterances are short, depend on context and are mostly neutral. This project measures how big that gap is and what closes it.

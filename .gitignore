@@ -5,3 +5,9 @@ data/raw/
 models/
 wandb/
 .ipynb_checkpoints/
+
+# Generated causal-analysis runs (retain recorded aggregate results)
+results/causal/*
+!results/causal/README.md
+!results/causal/summary.json
+!results/causal/pcmci_links.csv

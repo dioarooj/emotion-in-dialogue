@@ -1,0 +1,5 @@
+# Optional, CPU-only causal time-series extension
+numpy>=1.26,<3
+pandas>=2.0,<3
+scipy>=1.11,<2
+tigramite==5.2.10.1
