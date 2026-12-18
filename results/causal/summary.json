@@ -1,0 +1,34 @@
+{
+  "source": "results/predictions/onnx-q8_ctx2_test-dailydialog.csv",
+  "analytic_input_sha256": "4e2d567d006c1a67af1ec7b8d90459f0c6e5e7bdfd186d385e8cd27aa58e986d",
+  "versions": {
+    "tigramite": "5.2.10.1",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "scipy": "1.17.0"
+  },
+  "seed": 42,
+  "tau_max": 2,
+  "pc_alpha": 0.2,
+  "alpha": 0.05,
+  "variables": [
+    "lr_anger",
+    "lr_disgust",
+    "lr_fear",
+    "lr_joy",
+    "lr_sadness",
+    "lr_surprise"
+  ],
+  "input_turns": 7740,
+  "input_dialogues": 1000,
+  "discovery_dialogues": 518,
+  "holdout_dialogues": 223,
+  "discovery_turns": 4857,
+  "holdout_turns": 1971,
+  "excluded_turns": 912,
+  "excluded_dialogues": 259,
+  "discovery_reference_turns": 2785,
+  "holdout_reference_turns": 1079,
+  "tested_links": 72,
+  "selected_links": 24
+}
