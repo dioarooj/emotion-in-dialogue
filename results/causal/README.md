@@ -27,3 +27,11 @@ The main pattern is persistence of the classifier's log-ratios. Context
 overlap and unobserved dialogue-level factors are plausible explanations.
 These are exploratory model-score associations, **not demonstrated causal
 effects in people**. Stata holdout results are pending a licensed Stata run.
+
+## Python holdout results
+
+Six of the 24 discovery links had the same sign and passed the 5% Benjamini-Hochberg threshold in the holdout regressions. Five linked an emotion score to its own earlier value. The remaining link was from anger to sadness one turn later (coefficient 0.286). These are associations between classifier log-ratios. Overlapping context may contribute to this pattern.
+
+[All 72 estimates](python_holdout.csv) include pointwise 95% confidence intervals. The Python analysis used 1,079 eligible turns from 223 held-out dialogues. Each regression included an intercept and two lags of all six scores, with standard errors clustered by dialogue and 222 degrees of freedom. Holdout p-values were adjusted across all 72 tests. The regression coefficients and PCMCI partial correlations use different scales.
+
+After installing the causal analysis dependencies, run `python -m src.python_holdout` from the repository root. The [script](../../src/python_holdout.py) checks the prediction file against the recorded input hash and recreates the split. The Stata do-file remains untested.
