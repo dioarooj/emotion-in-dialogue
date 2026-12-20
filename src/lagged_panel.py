@@ -1,6 +1,6 @@
 """Lagged panel regressions with clustered standard errors.
 
-This module replaces the former Stata do-file. For each target variable it
+Python implementation of stata/lagged_emotions.do. For each target variable it
 fits one pooled OLS regression on lags 1..tau of every variable, with standard
 errors clustered by panel unit. The estimator is the same as Stata's
 

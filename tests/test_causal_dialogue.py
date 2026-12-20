@@ -62,6 +62,8 @@ class TestCausalDialogue(unittest.TestCase):
             self.assertGreater(edge.mci_partial_r, 0)
             self.assertEqual(info["tested_links"], 36)
             held = pd.read_csv(path / "holdout.csv")
+            pd.testing.assert_frame_equal(pd.read_stata(path / "holdout.dta"), held,
+                                          check_dtype=False)
             self.assertEqual(len(held), info["holdout_turns"])
             self.assertEqual(list(held.columns), ["dialog_id", "turn", *VARIABLES])
             comparison = pd.read_csv(path / "comparison.csv")

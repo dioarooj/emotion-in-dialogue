@@ -150,6 +150,8 @@ def run(raw: pd.DataFrame, output: Path, tau_max: int, seed: int,
     links.to_csv(output / "pcmci_links.csv", index=False, float_format="%.10g")
     # Numeric modelling columns only, no original text.
     holdout[KEYS + VARIABLES].to_csv(output / "holdout.csv", index=False, float_format="%.12g")
+    # Same data for the Stata version (stata/lagged_emotions.do).
+    holdout[KEYS + VARIABLES].to_stata(output / "holdout.dta", write_index=False, version=118)
     # Held-out check with a different conditioning set: one lagged OLS per
     # target, standard errors clustered by dialogue (src/lagged_panel.py).
     held = lagged_regressions(holdout, "dialog_id", "turn", VARIABLES, tau_max,
@@ -208,7 +210,15 @@ def main() -> None:
     parser.add_argument("--tau-max", type=int, default=2)
     parser.add_argument("--pc-alpha", type=float, default=0.2)
     parser.add_argument("--alpha", type=float, default=0.05)
+    parser.add_argument("--compare-stata", type=Path,
+                        help="Join the CSV written by stata/lagged_emotions.do to existing results")
     args = parser.parse_args()
+    if args.compare_stata:
+        info = json.loads((args.out / "summary.json").read_text())
+        stata = pd.read_csv(args.compare_stata).rename(columns={"stata_beta": "beta", "stata_q": "q"})
+        compare(pd.read_csv(args.out / "pcmci_links.csv"), stata, info["alpha"]).to_csv(
+            args.out / "stata_comparison.csv", index=False, float_format="%.10g")
+        return
     raw = synthetic_predictions(args.seed) if args.synthetic else pd.read_csv(
         args.input, usecols=KEYS + PROBABILITIES
     )

@@ -1,4 +1,4 @@
-# Causal time-series extension: Tigramite and lagged panel regressions
+# Causal time-series extension: Tigramite, Python and Stata
 
 **Maintainer: dioarooj**
 
@@ -64,12 +64,17 @@ validity of the real-data graph.
    discovery links keep their sign and significance with a different
    conditioning set; it is not the same test as PCMCI.
 
-## Held-out lagged regressions (Python)
+## Held-out lagged regressions (Python and Stata)
 
-The held-out step used to be a Stata do-file that had never been run. It is
-now [src/lagged_panel.py](../src/lagged_panel.py), built on statsmodels, and
-`python -m src.causal_dialogue` runs it automatically. It computes the same
-estimator as Stata's
+The held-out step is available in two implementations of the same model:
+
+* **Python:** [src/lagged_panel.py](../src/lagged_panel.py), built on
+  statsmodels. `python -m src.causal_dialogue` runs it automatically. This is
+  the version covered by the test suite and used for the recorded results.
+* **Stata:** [stata/lagged_emotions.do](../stata/lagged_emotions.do), for
+  Stata 17+ (licensed installation, no user-written packages).
+
+Both compute
 
 ```stata
 xtset unit time
@@ -91,6 +96,29 @@ It also works on any CSV or `.dta` panel:
 python -m src.lagged_panel results/causal/run/holdout.csv results/causal/run/holdout_links.csv \
     --unit dialog_id --time turn --tau 2
 ```
+
+### Running the Stata version
+
+`python -m src.causal_dialogue` also writes `holdout.dta` (Stata 118 format).
+In Stata, from the repository root (the last argument must match the Python
+maximum lag):
+
+```stata
+do stata/lagged_emotions.do "results/causal/run/holdout.dta" "results/causal/run/stata_links.csv" 2
+```
+
+Batch mode on Linux, then join the Stata estimates to the discovery links:
+
+```bash
+stata -b do stata/lagged_emotions.do results/causal/run/holdout.dta results/causal/run/stata_links.csv 2
+python -m src.causal_dialogue --compare-stata results/causal/run/stata_links.csv
+```
+
+The do-file declares the panel with `xtset dialog_id turn`, builds lags with
+`L.` before dropping the first twice-max-lag turns, runs `regress ...,
+vce(cluster dialog_id)` per target, and writes coefficients, clustered SEs,
+95% CIs, p-values, BH q-values, and sample and cluster counts. Its output
+should match `holdout_links.csv` from the Python version.
 
 ### How it was validated
 
@@ -145,7 +173,9 @@ numbers describe this participant only.
 | `pcmci_links.csv` | All directed lagged tests, partial r, p, q, selection |
 | `holdout.csv` | Held-out numeric keys and six log-ratios |
 | `holdout_links.csv` | Held-out lagged regressions, clustered SEs, q-values |
+| `holdout.dta` | Same holdout data for the Stata do-file |
 | `comparison.csv` | Discovery and holdout links joined; `replicated` flag |
+| `stata_links.csv`, `stata_comparison.csv` | Stata output and its join (Stata version only) |
 
 Generated working outputs are ignored by Git. A recorded discovery run is in
 [results/causal/](../results/causal/README.md).
@@ -180,5 +210,6 @@ Generated working outputs are ignored by Git. A recorded discovery run is in
   5(1), 1. https://doi.org/10.5334/jopd.29
 - Cameron, A. C., & Miller, D. L. (2015). A practitioner's guide to
   cluster-robust inference. Journal of Human Resources, 50(2), 317–372.
+- [Stata xtset manual](https://www.stata.com/manuals/xtxtset.pdf)
 - [Stata regress manual](https://www.stata.com/manuals/rregress.pdf)
   (cluster-robust variance formula)
