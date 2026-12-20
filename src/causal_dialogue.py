@@ -10,6 +10,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from .lagged_panel import lagged_regressions
+
 EMOTIONS = ["anger", "disgust", "fear", "joy", "sadness", "surprise"]
 PROBABILITIES = ["p_neutral", *[f"p_{e}" for e in EMOTIONS]]
 VARIABLES = [f"lr_{e}" for e in EMOTIONS]
@@ -146,8 +148,15 @@ def run(raw: pd.DataFrame, output: Path, tau_max: int, seed: int,
     links = discover(discovery, tau_max, pc_alpha, alpha)
     output.mkdir(parents=True, exist_ok=True)
     links.to_csv(output / "pcmci_links.csv", index=False, float_format="%.10g")
-    # Keep only numeric modelling columns for Stata, no original text.
-    holdout[KEYS + VARIABLES].to_stata(output / "holdout.dta", write_index=False, version=118)
+    # Numeric modelling columns only, no original text.
+    holdout[KEYS + VARIABLES].to_csv(output / "holdout.csv", index=False, float_format="%.12g")
+    # Held-out check with a different conditioning set: one lagged OLS per
+    # target, standard errors clustered by dialogue (src/lagged_panel.py).
+    held = lagged_regressions(holdout, "dialog_id", "turn", VARIABLES, tau_max,
+                              min_time=2 * tau_max, alpha=alpha)
+    held.to_csv(output / "holdout_links.csv", index=False, float_format="%.10g")
+    compare(links, held, alpha).to_csv(output / "comparison.csv", index=False,
+                                        float_format="%.10g")
     pd.concat([
         discovery[KEYS].assign(split="discovery"),
         holdout[KEYS].assign(split="holdout"),
@@ -171,23 +180,23 @@ def run(raw: pd.DataFrame, output: Path, tau_max: int, seed: int,
         "discovery_reference_turns": int(len(discovery) - 2 * tau_max * discovery.dialog_id.nunique()),
         "holdout_reference_turns": int(len(holdout) - 2 * tau_max * holdout.dialog_id.nunique()),
         "tested_links": len(links), "selected_links": int(links.selected.sum()),
+        "holdout_significant_links": int((held.q <= alpha).sum()),
     }
     (output / "summary.json").write_text(json.dumps(info, indent=2) + "\n")
     return info
 
 
-def compare(pcmci_path: Path, stata_path: Path, output: Path, alpha: float = .05) -> None:
-    """Join all links; inspect replication of sign and adjusted significance."""
-    pcmci = pd.read_csv(pcmci_path)
-    stata = pd.read_csv(stata_path)
+def compare(pcmci: pd.DataFrame, holdout: pd.DataFrame, alpha: float = .05) -> pd.DataFrame:
+    """Join discovery and held-out links; flag same-sign links significant in both."""
     keys = ["source", "target", "lag"]
-    merged = pcmci.merge(stata, on=keys, validate="one_to_one", how="outer", indicator=True)
+    merged = pcmci.merge(holdout, on=keys, how="outer", indicator=True,
+                         suffixes=("", "_holdout"))
     if not merged["_merge"].eq("both").all():
-        raise ValueError("Stata and PCMCI must report exactly the same links")
+        raise ValueError("Discovery and holdout must report exactly the same links")
     merged = merged.drop(columns="_merge")
-    merged["same_sign"] = np.sign(merged.mci_partial_r) == np.sign(merged.stata_beta)
-    merged["replicated"] = (merged.pcmci_q <= alpha) & (merged.stata_q <= alpha) & merged.same_sign
-    merged.to_csv(output, index=False)
+    merged["same_sign"] = np.sign(merged.mci_partial_r) == np.sign(merged.beta)
+    merged["replicated"] = (merged.pcmci_q <= alpha) & (merged.q <= alpha) & merged.same_sign
+    return merged.sort_values(["pcmci_q", "source", "target", "lag"]).reset_index(drop=True)
 
 
 def main() -> None:
@@ -199,12 +208,7 @@ def main() -> None:
     parser.add_argument("--tau-max", type=int, default=2)
     parser.add_argument("--pc-alpha", type=float, default=0.2)
     parser.add_argument("--alpha", type=float, default=0.05)
-    parser.add_argument("--compare-stata", type=Path, help="Join a completed Stata CSV to existing results")
     args = parser.parse_args()
-    if args.compare_stata:
-        info = json.loads((args.out / "summary.json").read_text())
-        compare(args.out / "pcmci_links.csv", args.compare_stata, args.out / "comparison.csv", info["alpha"])
-        return
     raw = synthetic_predictions(args.seed) if args.synthetic else pd.read_csv(
         args.input, usecols=KEYS + PROBABILITIES
     )

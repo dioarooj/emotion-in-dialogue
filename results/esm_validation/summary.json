@@ -1,0 +1,26 @@
+{
+  "data": "Kossakowski et al. (2017) JOPD 5(1), doi:10.5334/jopd.29",
+  "file_sha256": "0d671c6cdb03424d8c85fa5818dff43d3eb91a854ba2a87ca03f065b0381298a",
+  "prompts": 1476,
+  "days": 238,
+  "lagged_observations": 876,
+  "clusters": 223,
+  "coefficients": 36,
+  "q_below_05": 3,
+  "inertia_beta": {
+    "down": 0.3092,
+    "irritated": 0.2737,
+    "enthusiastic": 0.156,
+    "satisfied": 0.1445,
+    "cheerful": 0.1173,
+    "relaxed": 0.1145
+  },
+  "inertia_q": {
+    "down": 5.88e-09,
+    "irritated": 6.16e-07,
+    "enthusiastic": 0.0916,
+    "satisfied": 0.101,
+    "cheerful": 0.144,
+    "relaxed": 0.144
+  }
+}

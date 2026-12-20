@@ -1,4 +1,4 @@
-# Causal time-series extension: Tigramite × Stata
+# Causal time-series extension: Tigramite and lagged panel regressions
 
 **Maintainer: dioarooj**
 
@@ -16,13 +16,14 @@ No model retraining or upload of conversations is necessary.
 
 ## Reproduce
 
-From the repository root, using Python 3.11 or 3.12:
+From the repository root, using Python 3.11 or newer (last run on 3.13):
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-causal.txt
-python -m unittest discover -s tests -p test_causal_dialogue.py -v
+python -m src.esm_validation        # downloads the published mood data once
+python -m unittest discover -s tests -p "test_[cl]*.py" -v
 python -m src.causal_dialogue
 ```
 
@@ -55,37 +56,85 @@ validity of the real-data graph.
    the maximum lag; contemporaneous links are not tested. No lags cross
    dialogue boundaries. Apply Benjamini–Hochberg to **all** tested lagged
    pairs (including self-lags). The statistic is conditional partial r.
-5. Export the held-out log-ratios as a Stata 118-format dataset. Stata
-   separately estimates one full lagged linear regression per target with
-   dialogue-clustered standard errors, all six predictors at each lag, and
-   no cross-dialogue lags. This assesses directional reproducibility using
-   an alternative conditioning set, not an identical PCMCI test.
+5. On the held-out dialogues, fit one lagged linear regression per target
+   with all six log-ratios at every lag, an intercept, and standard errors
+   clustered by dialogue ([src/lagged_panel.py](../src/lagged_panel.py)).
+   Lags are built inside each dialogue before the first twice-max-lag turns
+   are dropped, so no lag crosses a dialogue boundary. This checks whether
+   discovery links keep their sign and significance with a different
+   conditioning set; it is not the same test as PCMCI.
 
-## Stata analysis
+## Held-out lagged regressions (Python)
 
-Stata 17+ (licensed installation; no user-written packages needed). In Stata,
-change to the root of this repository, then run:
+The held-out step used to be a Stata do-file that had never been run. It is
+now [src/lagged_panel.py](../src/lagged_panel.py), built on statsmodels, and
+`python -m src.causal_dialogue` runs it automatically. It computes the same
+estimator as Stata's
 
 ```stata
-do stata/lagged_emotions.do "results/causal/run/holdout.dta" "results/causal/run/stata_links.csv" 2
+xtset unit time
+regress y L(1/tau).(x1 x2 ...), vce(cluster unit)
 ```
 
-The final argument **must match** the Python maximum lag. For batch mode on
-Linux (use your installed Stata executable name):
+* Lags follow Stata's `L.` operator: a gap in the time index gives a missing
+  lag and that row is dropped.
+* Clustered standard errors use Stata's CR1 factor `G/(G-1) * (N-1)/(N-K)`
+  and t-tests with `G-1` degrees of freedom. (linearmodels' `PanelOLS`
+  applies a different small-sample factor, so its standard errors do not
+  match Stata's; statsmodels' do.)
+* Benjamini–Hochberg q-values cover every reported coefficient. At least 30
+  clusters are required.
+
+It also works on any CSV or `.dta` panel:
 
 ```bash
-stata -b do stata/lagged_emotions.do results/causal/run/holdout.dta results/causal/run/stata_links.csv 2
-python -m src.causal_dialogue --compare-stata results/causal/run/stata_links.csv
+python -m src.lagged_panel results/causal/run/holdout.csv results/causal/run/holdout_links.csv \
+    --unit dialog_id --time turn --tau 2
 ```
 
-Stata uses the `xtset dialog_id turn` panel declaration, calculates lags before
-discarding the first twice-max-lag turns, and reports coefficients, clustered
-standard errors, marginal 95% confidence intervals, p-values, BH q-values,
-sample sizes, and cluster counts. At least 30 holdout clusters are required.
-The comparison flags matching coefficient signs and links meeting both FDR
-thresholds with matching signs. Coefficient magnitudes are not comparable to
-partial correlations. The Stata do-file is supplied but has not been executed
-in a licensed Stata installation; no Stata findings are claimed.
+### How it was validated
+
+[tests/test_lagged_panel.py](../tests/test_lagged_panel.py) checks three things:
+
+1. **Stata's own numbers.** On the Grunfeld investment panel (10 firms,
+   200 firm-years), `regress invest mvalue kstock, vce(cluster company)` in
+   Stata gives published coefficients, clustered SEs, t, p and 95% CIs (the
+   reference output kept in the statsmodels test suite). The Python code
+   reproduces all of them to a relative tolerance of 1e-6, with the same 9
+   residual degrees of freedom.
+2. **This repository's data.** On the 223 held-out DailyDialog dialogues
+   (1,079 eligible turns) it reproduces the recorded
+   [python_holdout.csv](../results/causal/python_holdout.csv) estimates, and
+   an independent NumPy implementation of the CR1 formula, to 1e-9.
+3. **Simulated panels** with known lag effects are recovered, lags skip gaps
+   and never cross units, and bad panels (duplicate keys, missing values,
+   fewer than 30 clusters) are rejected.
+
+### Published mood data
+
+[src/esm_validation.py](../src/esm_validation.py) runs the same regression on
+openly published experience-sampling data: Kossakowski et al. (2017), *Data
+from "Critical Slowing Down as a Personalized Early Warning Signal for
+Depression"*, Journal of Open Psychology Data 5(1). One person rated their
+mood up to ten times a day; the file is downloaded from a pinned copy and
+checked by SHA-256. The panel unit is the day and the time index is the beep
+within the day, so no lag crosses the night. Six mood items are used:
+cheerful, enthusiastic, relaxed, satisfied, down, irritated (lag 1).
+
+| Result | Value |
+|---|---|
+| Prompts / days | 1,476 / 238 |
+| Rows with an observed previous beep | 876 (223 day clusters) |
+| Coefficients with BH q ≤ .05 | 3 of 36 |
+| Self-lag (inertia) of feeling down | β = 0.31, q = 5.9e-9 |
+| Self-lag of feeling irritated | β = 0.27, q = 6.2e-7 |
+| Cheerful → enthusiastic one beep later | β = 0.16, q = 0.029 |
+
+All six self-lags are positive, as emotional-inertia research would predict;
+the four positive moods do not pass the FDR threshold on their own. Full
+table: [results/esm_validation/esm_lag1_links.csv](../results/esm_validation/esm_lag1_links.csv).
+This is a single person, so day clusters are not independent people, and the
+numbers describe this participant only.
 
 ## Output
 
@@ -94,9 +143,9 @@ in a licensed Stata installation; no Stata findings are claimed.
 | `summary.json` | Input fingerprint, versions, settings, counts |
 | `dialogue_split.csv` | Discovery/holdout dialogue IDs and lengths |
 | `pcmci_links.csv` | All directed lagged tests, partial r, p, q, selection |
-| `holdout.dta` | Held-out numeric keys and six log-ratios |
-| `stata_links.csv` | Held-out regression results (after running Stata) |
-| `comparison.csv` | Joined results (after running Stata and comparison) |
+| `holdout.csv` | Held-out numeric keys and six log-ratios |
+| `holdout_links.csv` | Held-out lagged regressions, clustered SEs, q-values |
+| `comparison.csv` | Discovery and holdout links joined; `replicated` flag |
 
 Generated working outputs are ignored by Git. A recorded discovery run is in
 [results/causal/](../results/causal/README.md).
@@ -125,5 +174,11 @@ Generated working outputs are ignored by Git. A recorded discovery run is in
   large nonlinear time series datasets*, Science Advances.
   https://doi.org/10.1126/sciadv.aau4996
 - [Tigramite documentation](https://jakobrunge.github.io/tigramite/)
-- [Stata xtset manual](https://www.stata.com/manuals/xtxtset.pdf)
+- Kossakowski, J. J., Groot, P. C., Haslbeck, J. M. B., Borsboom, D., &
+  Wichers, M. (2017). Data from "Critical Slowing Down as a Personalized
+  Early Warning Signal for Depression". Journal of Open Psychology Data,
+  5(1), 1. https://doi.org/10.5334/jopd.29
+- Cameron, A. C., & Miller, D. L. (2015). A practitioner's guide to
+  cluster-robust inference. Journal of Human Resources, 50(2), 317–372.
 - [Stata regress manual](https://www.stata.com/manuals/rregress.pdf)
+  (cluster-robust variance formula)

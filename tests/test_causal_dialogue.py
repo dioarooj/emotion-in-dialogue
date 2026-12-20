@@ -1,4 +1,4 @@
-"""Regression tests for the Tigramite extension."""
+"""Regression tests for the Tigramite extension and its held-out check."""
 import tempfile
 import unittest
 from pathlib import Path
@@ -61,24 +61,23 @@ class TestCausalDialogue(unittest.TestCase):
             self.assertTrue(edge.selected)
             self.assertGreater(edge.mci_partial_r, 0)
             self.assertEqual(info["tested_links"], 36)
-            held = pd.read_stata(path / "holdout.dta")
+            held = pd.read_csv(path / "holdout.csv")
             self.assertEqual(len(held), info["holdout_turns"])
             self.assertEqual(list(held.columns), ["dialog_id", "turn", *VARIABLES])
+            comparison = pd.read_csv(path / "comparison.csv")
+            self.assertEqual(len(comparison), 36)
+            edge = comparison.query("source == 'lr_anger' and target == 'lr_sadness' and lag == 1").iloc[0]
+            self.assertTrue(edge.replicated)
 
     def test_comparison_requires_matching_link_sets(self):
-        with tempfile.TemporaryDirectory() as temp:
-            path = Path(temp)
-            pcmci = pd.DataFrame([{"source": "a", "target": "b", "lag": 1,
-                                   "mci_partial_r": .4, "pcmci_q": .01}])
-            stata = pd.DataFrame([{"source": "a", "target": "b", "lag": 1,
-                                   "stata_beta": .3, "stata_q": .02}])
-            pcmci.to_csv(path / "pcmci.csv", index=False)
-            stata.to_csv(path / "stata.csv", index=False)
-            compare(path / "pcmci.csv", path / "stata.csv", path / "comparison.csv")
-            self.assertTrue(pd.read_csv(path / "comparison.csv").iloc[0].same_sign)
-            stata.assign(lag=2).to_csv(path / "stata.csv", index=False)
-            with self.assertRaisesRegex(ValueError, "same links"):
-                compare(path / "pcmci.csv", path / "stata.csv", path / "comparison.csv")
+        pcmci = pd.DataFrame([{"source": "a", "target": "b", "lag": 1,
+                               "mci_partial_r": .4, "pcmci_q": .01}])
+        holdout = pd.DataFrame([{"source": "a", "target": "b", "lag": 1, "beta": .3, "q": .02}])
+        row = compare(pcmci, holdout).iloc[0]
+        self.assertTrue(row.same_sign and row.replicated)
+        self.assertFalse(compare(pcmci, holdout.assign(beta=-.3)).iloc[0].replicated)
+        with self.assertRaisesRegex(ValueError, "same links"):
+            compare(pcmci, holdout.assign(lag=2))
 
 
 if __name__ == "__main__":
