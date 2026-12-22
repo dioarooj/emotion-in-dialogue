@@ -147,7 +147,7 @@ The from-scratch TextCNN is also packaged as a small production service in [`ser
 ```bash
 pip install -r serve/requirements.txt
 uvicorn serve.app:app --port 8000                     # or: docker build -t emotion-api . && docker run -p 8000:8000 emotion-api
-curl -s localhost:8000/v1/predict -H 'content-type: application/json' -d '{"text": "I really miss my grandmother."}'
+curl -s localhost:8000/v1/predict -H 'content-type: application/json' -d '{"text": "I really miss my grandmother, I feel so sad."}'
 # {"label": "sadness", "confidence": ..., "probabilities": {...}}
 ```
 

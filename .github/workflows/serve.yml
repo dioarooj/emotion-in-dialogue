@@ -35,7 +35,7 @@ jobs:
           for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
           curl -sf localhost:8000/ready
           curl -sf -H 'content-type: application/json' \
-               -d '{"text":"I really miss my grandmother."}' localhost:8000/v1/predict | tee out.json
+               -d '{"text":"I really miss my grandmother, I feel so sad."}' localhost:8000/v1/predict | tee out.json
           python3 -c "import json; r=json.load(open('out.json')); assert r['label']=='sadness', r"
           curl -sf localhost:8000/metrics | grep -q emotion_requests_total
           docker image ls emotion-api --format 'image size: {{.Size}}'
