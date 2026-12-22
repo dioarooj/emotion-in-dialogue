@@ -1,0 +1,7 @@
+*
+!serve/__init__.py
+!serve/app.py
+!serve/monitor.py
+!serve/textproc.py
+!serve/requirements.txt
+!serve/model/

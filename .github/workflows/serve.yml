@@ -1,0 +1,43 @@
+name: serving
+
+on:
+  push:
+    branches: [main]
+    paths: ["serve/**", "tests/test_serve.py", "Dockerfile", ".dockerignore", ".github/workflows/serve.yml"]
+  pull_request:
+    paths: ["serve/**", "tests/test_serve.py", "Dockerfile", ".dockerignore", ".github/workflows/serve.yml"]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: serve/requirements.txt
+      - run: pip install -r serve/requirements.txt pytest httpx
+      - run: python -m pytest -q tests/test_serve.py
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t emotion-api .
+      - name: Start container
+        run: docker run -d --name api -p 8000:8000 emotion-api
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
+          curl -sf localhost:8000/ready
+          curl -sf -H 'content-type: application/json' \
+               -d '{"text":"I really miss my grandmother."}' localhost:8000/v1/predict | tee out.json
+          python3 -c "import json; r=json.load(open('out.json')); assert r['label']=='sadness', r"
+          curl -sf localhost:8000/metrics | grep -q emotion_requests_total
+          docker image ls emotion-api --format 'image size: {{.Size}}'
+      - if: always()
+        run: docker logs api

@@ -140,6 +140,43 @@ Choices worth knowing:
   All use AdamW with a one-cycle learning-rate schedule, gradient clipping, square-root inverse-frequency class weights, and the best epoch on validation macro-F1. Each is trained with 3 seeds (0, 1, 2) and reported as mean ± standard deviation.
 - Fixed seed (42) for the baseline and fine-tuned runs. Every run writes its config and metrics to `results/<run>.json`.
 
+## Serving the model in production: API, Docker, CI and drift monitoring
+
+The from-scratch TextCNN is also packaged as a small production service in [`serve/`](serve/): exported to ONNX (7 MB, no PyTorch at inference time), served by FastAPI with input validation, Prometheus metrics and a drift monitor, shipped as a Docker image and checked by GitHub Actions on every change (unit tests, image build, container smoke test).
+
+```bash
+pip install -r serve/requirements.txt
+uvicorn serve.app:app --port 8000                     # or: docker build -t emotion-api . && docker run -p 8000:8000 emotion-api
+curl -s localhost:8000/v1/predict -H 'content-type: application/json' -d '{"text": "I really miss my grandmother."}'
+# {"label": "sadness", "confidence": ..., "probabilities": {...}}
+```
+
+| endpoint | what it does |
+|---|---|
+| `POST /v1/predict`, `POST /v1/predict/batch` | label and probabilities for one utterance, or up to 256 |
+| `GET /v1/monitor` | drift monitor: label-distribution PSI, mean confidence, share of unknown words, alert and reasons |
+| `GET /metrics` | Prometheus: request counts, inference latency, confidence histogram, drift gauges |
+| `GET /health`, `GET /ready` | liveness, and readiness with the model's version and test scores |
+
+The served model scores 0.418 emotions-only macro-F1 on the DailyDialog test set (single seed; the 3-seed mean above is 0.399 ± 0.016), and the ONNX graph matches PyTorch to within 6e-6. The service stores no text, only predicted labels, confidences and unknown-word shares for monitoring.
+
+**Can the service tell when it stops working?** Without gold labels, a deployed model cannot measure its own accuracy. [`serve/drift_experiment.py`](serve/drift_experiment.py) replays labelled test data through the exported model and the service's own monitor (20 random orders per scenario) to check which warning signals actually track a real loss of accuracy:
+
+![Drift monitor on replayed traffic](results/figures/serving_drift.png)
+
+| scenario (monitor window 250 requests) | label PSI > 0.2 | confidence drop > 0.08 | unknown words +3 points | any signal |
+|---|---|---|---|---|
+| in-domain DailyDialog traffic: false alarms | 0% of checks | 0% | 0% | **0%** |
+| switch to Reddit comments (GoEmotions) after 2,000 requests: caught | 2/20 | 20/20 after 1,125 requests | **20/20 after 100 requests** | 20/20 after 100 |
+| Reddit share rising gradually from 0 to 100%: share at first alert | never | 85% (10/20 runs) | **30%** | 30% |
+| same domain, emotional turns over-sampled to 50% (label shift): checks flagged | **51%** | 0% | 0% | 51% |
+
+- **The shift that hurts most is nearly invisible in the model's outputs.** On Reddit comments the true emotions-only macro-F1 falls from 0.35 to 0.18 (gold labels, 500-request windows), yet the predicted-label distribution barely moves (PSI 0.065 over the whole GoEmotions test set) and mean confidence only drops from 0.84 to 0.79. Monitoring outputs alone would have missed it.
+- **A cheap input signal catches it.** Unknown words rise from 0.9% to 10.3% of tokens, and the vocabulary check fires within 100 requests with no false alarms on in-domain traffic.
+- **Each signal covers a different failure.** When the same kind of conversation simply becomes more emotional, only the label-distribution check reacts. So the service alerts on any of the three. Smaller windows react faster; at 100 requests the label check starts to raise occasional false alarms (0.3% of checks). Full tables for windows of 100 to 1,000 are in [`results/serving/drift.json`](results/serving/drift.json).
+
+**Latency** ([`serve/loadtest.py`](serve/loadtest.py), measured in a 4-vCPU cloud container without GPU, one uvicorn worker, load generator on the same machine): 2.4 ms median and 3.2 ms p95 per request at one request in flight (398 requests/s); 9.8 ms median at 8 in flight (777 requests/s); batches of 32 reach about 7,500 utterances/s. Running several uvicorn workers in one container added about 40 ms per request in this setup, so the image runs one worker and scales by adding containers.
+
 ## Reproduce
 
 ```bash
@@ -152,6 +189,10 @@ python -m src.baseline --train goemotions          # ~1 min on a laptop
 ./run_all.sh                                       # everything; use a GPU for fine-tuning
 ./run_scratch.sh                                   # from-scratch PyTorch models, 3 seeds each, CPU is fine
 python -m pytest tests/                            # unit tests for the from-scratch models and data loading
+
+python -m serve.export                             # train the TextCNN and export it to serve/model/ (CPU, ~2 min)
+python -m serve.drift_experiment                   # drift-monitor experiment above
+python -m pytest tests/test_serve.py               # API, tokenizer and monitor tests (also run in CI)
 ```
 
 If the Hugging Face Hub is not reachable, download the original DailyDialog release (`dialogues_{split}.txt` and `dialogues_emotion_{split}.txt` for train, validation and test) and point `DAILYDIALOG_DIR` at that folder. The loader then reads those files instead, with the same dialogues and labels.
@@ -189,6 +230,16 @@ src/
     models.py        TextCNN, BiLSTM + attention, Transformer, hierarchical context model
     train.py         training loop, multi-seed evaluation
     summary.py       builds results/scratch/summary.md (mean ± std)
+serve/               production service for the from-scratch TextCNN
+  export.py          trains and exports to ONNX with vocabulary and reference statistics
+  app.py             FastAPI app: prediction, batch, monitor, Prometheus metrics
+  monitor.py         sliding-window drift monitor (label PSI, confidence, unknown words)
+  textproc.py        tokenizer without PyTorch (tested against the training tokenizer)
+  drift_experiment.py  replays labelled traffic to test the monitor
+  loadtest.py        latency and throughput
+  model/             the exported model, vocabulary and metadata
+Dockerfile           API image (python:3.12-slim + onnxruntime, non-root, health check)
+.github/workflows/   CI: serving tests, image build and container smoke test
 tests/               unit tests (shapes, padding masks, overfitting a tiny batch, data loading)
 app.py               Gradio demo (local)
 web/                 React + TypeScript web demo (the live Hugging Face Space)

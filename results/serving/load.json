@@ -1,0 +1,49 @@
+{
+ "machine": "cloud container, 4 vCPUs, 1 uvicorn worker, no GPU",
+ "single": [
+  {
+   "requests": 2000,
+   "in_flight": 1,
+   "rps": 398.1,
+   "p50_ms": 2.39,
+   "p95_ms": 3.18,
+   "p99_ms": 4.35
+  },
+  {
+   "requests": 2000,
+   "in_flight": 8,
+   "rps": 776.6,
+   "p50_ms": 9.81,
+   "p95_ms": 15.19,
+   "p99_ms": 17.92
+  },
+  {
+   "requests": 2000,
+   "in_flight": 32,
+   "rps": 848.9,
+   "p50_ms": 33.39,
+   "p95_ms": 47.79,
+   "p99_ms": 56.39
+  }
+ ],
+ "batch32": [
+  {
+   "requests": 250,
+   "in_flight": 1,
+   "rps": 101.8,
+   "p50_ms": 9.69,
+   "p95_ms": 11.39,
+   "p99_ms": 14.08,
+   "utterances_per_s": 3257.6
+  },
+  {
+   "requests": 250,
+   "in_flight": 8,
+   "rps": 235.0,
+   "p50_ms": 31.48,
+   "p95_ms": 48.9,
+   "p99_ms": 62.3,
+   "utterances_per_s": 7520.0
+  }
+ ]
+}
