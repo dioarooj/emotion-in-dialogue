@@ -1,4 +1,4 @@
-# Emotion classifier API: ONNX TextCNN on onnxruntime (CPU), ~200 MB image, no PyTorch.
+# Emotion classifier API: ONNX TextCNN on onnxruntime (CPU), no PyTorch (about 420 MB image).
 #   docker build -t emotion-api .
 #   docker run -p 8000:8000 emotion-api
 FROM python:3.12-slim
