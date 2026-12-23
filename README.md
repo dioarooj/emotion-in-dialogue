@@ -177,6 +177,51 @@ The served model scores 0.418 emotions-only macro-F1 on the DailyDialog test set
 
 **Latency** ([`serve/loadtest.py`](serve/loadtest.py), measured in a 4-vCPU cloud container without GPU, one uvicorn worker, load generator on the same machine): 2.4 ms median and 3.2 ms p95 per request at one request in flight (398 requests/s); 9.8 ms median at 8 in flight (777 requests/s); batches of 32 reach about 7,500 utterances/s. Running several uvicorn workers in one container added about 40 ms per request in this setup, so the image runs one worker and scales by adding containers.
 
+## Time series: early-warning signals and mood forecasting in a real mood diary
+
+The models above read emotion from text. This part asks a time-series question about emotion over months: can a person's own mood ratings warn that a depressive shift is coming, and how well can tomorrow's mood be forecast? Data: the published experience-sampling diary of one person who was tapering an antidepressant (Kossakowski et al., 2017, doi:10.5334/jopd.29; the dataset behind Wichers et al., 2016, "Critical slowing down as a personalized early warning signal for depression"). 1,476 prompts over 238 days, up to ten a day. Negative affect is the mean of seven z-scored items (down, lonely, anxious, guilty, doubt, irritated, suspicious); positive affect uses five. Code: [`src/early_warning.py`](src/early_warning.py); results: [`results/early_warning/`](results/early_warning/).
+
+![Daily negative affect, rolling inertia and variance before the detected shift, and next-day forecasts](results/figures/early_warning.png)
+
+**1. Where does mood shift?** A least-squares change point on daily negative affect puts the shift at study day 128 (19 December 2012): afterwards negative affect is 0.34 SD higher. A block-permutation test (weeks shuffled, 2,000 permutations) gives p = 0.004.
+
+**2. Did critical slowing down warn about it?** Theory says that before a tipping point a system recovers more slowly from small perturbations, so moment-to-moment autocorrelation ("emotional inertia") and variance should rise. I computed both in rolling windows over the 128 days before the shift, after Gaussian detrending, using only consecutive prompts on the same day as lag pairs. A Kendall tau alone says little, because rolling windows overlap and trends appear by chance, so each tau is compared with 500 trend-free surrogate series that keep the period's autocorrelation and variance.
+
+| signal (window 64 days, bandwidth 10 days) | Kendall tau | surrogate p |
+|---|---:|---:|
+| negative affect: inertia (lag-1 autocorrelation) | -0.32 | 0.66 |
+| negative affect: variance | 0.19 | 0.38 |
+| positive affect: inertia | **0.71** | 0.07 |
+| positive affect: variance | -0.16 | 0.58 |
+
+Across 9 combinations of window (25, 50, 75% of the period) and detrending bandwidth (5, 10, 20 days), inertia of negative affect rises in 6 and variance in 8, but none of the 18 trends beats its surrogates at p < .05 ([`sensitivity.csv`](results/early_warning/sensitivity.csv)).
+
+- **Rising indicators are easy to find and hard to trust.** With a 96-day window, inertia and variance of negative affect both rise (tau 0.53 and 0.67), which looks like a clear warning. But surrogate series with no trend at all reach a tau that high in about one run in five for inertia and one in twelve for variance. Without the surrogate test this analysis would have reported early-warning signals.
+- **The direction depends on the window.** Negative-affect inertia falls with a 64-day window and rises with a 96-day one. A warning signal that flips with a setting cannot be used for a single person in practice.
+- **Positive affect is the closest to a warning.** Inertia of positive affect rose steadily before the shift (tau 0.71), but p = 0.07 is not significant, and it is one of several tests run here.
+- This is a simpler pipeline than the original study's (one composite score per valence, daily windows), so it does not overturn their result. It shows how fragile the signal is to analysis choices.
+
+**3. Forecasting tomorrow's mood.** Rolling-origin evaluation: for each of 178 days from day 60 onwards, every model is refit on earlier days only and forecasts that day's mean negative affect. Mean absolute error, in SD units:
+
+| model | MAE | AUC for a high-negative-affect day |
+|---|---:|---:|
+| yesterday's value (persistence) | 0.420 | **0.72** |
+| mean of the last 7 days | 0.396 | 0.57 |
+| running mean of all past days | 0.372 | |
+| ridge on 7 lags + 7- and 28-day means | 0.354 | 0.62 |
+| **AR(1) around the running mean** | **0.350** | 0.67 |
+
+- **Mood is mostly noise around a slow level.** AR(1) beats persistence by 0.07 SD (95% moving-block bootstrap CI 0.02 to 0.12), and the richer ridge model adds nothing over it. Against the plain running mean the gain is small (CI -0.002 to 0.045).
+- **Different goals, different winners.** For flagging the days in the person's own top 20% of negative affect (threshold from past days only), simply carrying yesterday forward ranks days best (AUC 0.72), even though its average error is the largest.
+
+```bash
+pip install -r requirements-causal.txt
+python -m src.early_warning                 # ~25 s on CPU; downloads the pinned data file
+python -m pytest tests/test_early_warning.py  # synthetic series with known answers
+```
+
+The tests check that the code finds a planted change point, flags inertia that truly rises and does not flag constant inertia, that surrogates keep the autocorrelation and variance, that lag pairs never cross a night or a missed prompt, and that no forecast can see the future.
+
 ## Reproduce
 
 ```bash
@@ -222,6 +267,8 @@ src/
   llm_zero_shot.py   Experiment 3: zero-shot LLM
   metrics.py         macro-F1, confusion matrices, JSON logging
   calibration.py     reliability diagram and calibration error for the browser model
+  esm_validation.py  loads the published mood diary (pinned file, SHA-256 checked)
+  early_warning.py   change point, early-warning signals with surrogates, rolling-origin forecasts
   error_review.py    samples misclassified utterances into results/error_review.md
   results_table.py   builds results/RESULTS.md
   scratch/           Experiment 4: models written and trained from scratch in PyTorch

@@ -1,0 +1,70 @@
+{
+  "data": "Kossakowski et al. (2017) JOPD 5(1), doi:10.5334/jopd.29",
+  "prompts": 1476,
+  "days_with_data": 238,
+  "calendar_days": 239,
+  "change_point": {
+    "study_day": 128,
+    "date": "2012-12-19",
+    "na_shift_sd": 0.337,
+    "p_block_permutation": 0.0035
+  },
+  "early_warning_na": {
+    "window_days": 64,
+    "bandwidth_days": 10.0,
+    "kendall_tau": {
+      "ar1": -0.317,
+      "variance": 0.188
+    },
+    "p_surrogate": {
+      "ar1": 0.6627,
+      "variance": 0.3772
+    },
+    "surrogates": 500
+  },
+  "early_warning_pa": {
+    "kendall_tau": {
+      "ar1": 0.713,
+      "variance": -0.157
+    },
+    "p_surrogate": {
+      "ar1": 0.0719,
+      "variance": 0.5768
+    }
+  },
+  "sensitivity_grid": {
+    "settings": 9,
+    "ar1_tau_positive": 6,
+    "ar1_p_below_05": 0,
+    "variance_tau_positive": 8,
+    "variance_p_below_05": 0
+  },
+  "forecast": {
+    "target": "next-day mean negative affect (z units)",
+    "evaluation": "rolling origin, refit daily, first target day 60",
+    "forecasts": 178,
+    "mae": {
+      "persistence": 0.4203,
+      "mean_all": 0.3718,
+      "mean7": 0.3958,
+      "ar1": 0.3504,
+      "ridge": 0.3542
+    },
+    "best": "ar1",
+    "best_minus_persistence_mae_95ci": [
+      -0.1169,
+      -0.0201
+    ],
+    "best_minus_running_mean_mae_95ci": [
+      -0.0453,
+      0.0021
+    ],
+    "auc_high_na_day": {
+      "persistence": 0.723,
+      "mean7": 0.567,
+      "ar1": 0.673,
+      "ridge": 0.624
+    },
+    "high_na_days": 70
+  }
+}

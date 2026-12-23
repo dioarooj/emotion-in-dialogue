@@ -36,7 +36,8 @@ MOODS = {
 }
 
 
-def load(cache: Path = CACHE) -> pd.DataFrame:
+def load_raw(cache: Path = CACHE) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """All 48 items and the prompt times, after checking the pinned hash."""
     if not cache.exists():
         cache.parent.mkdir(parents=True, exist_ok=True)
         urllib.request.urlretrieve(URL, cache)
@@ -45,7 +46,11 @@ def load(cache: Path = CACHE) -> pd.DataFrame:
     import rdata  # only needed for this script
 
     raw = rdata.read_rda(str(cache))["symptom_data"]
-    data, times = raw["data"].reset_index(drop=True), raw["data_time"].reset_index(drop=True)
+    return raw["data"].reset_index(drop=True), raw["data_time"].reset_index(drop=True)
+
+
+def load(cache: Path = CACHE) -> pd.DataFrame:
+    data, times = load_raw(cache)
     panel = pd.DataFrame({
         "day": pd.factorize(times["date"])[0],
         "beep": times["beepno"].astype(int),

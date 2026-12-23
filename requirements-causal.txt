@@ -6,3 +6,5 @@ tigramite==5.2.10.1
 joblib>=1.3
 statsmodels>=0.14,<1
 rdata>=0.11  # reads the published mood data (src/esm_validation.py)
+scikit-learn>=1.4  # AUC in src/early_warning.py
+matplotlib>=3.8
