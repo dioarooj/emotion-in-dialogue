@@ -69,6 +69,37 @@ Four small networks (about 2M parameters each) implemented in `src/scratch/` and
 |---|---|
 | ![](results/figures/cm_scratch-cnn_train-dailydialog_test-dailydialog.png) | ![](results/figures/cm_scratch-hier_train-dailydialog_ctx2_test-dailydialog.png) |
 
+### Adapting a pretrained model with LoRA (written from scratch)
+
+How do you adapt an emotion model to a new kind of text when you only have a few hundred labelled examples? [`src/scratch/lora.py`](src/scratch/lora.py) implements LoRA (Hu et al., 2021) directly in PyTorch, without a library: each linear layer of the Transformer keeps its pretrained weight frozen and learns a low-rank update scaled by alpha / r, with the second matrix starting at zero so training starts exactly from the pretrained model. The update can be merged into the weight after training (no extra cost at inference) or switched off.
+
+Setup, all on a 4-core CPU without GPU: the 2-layer Transformer from above is pretrained on GoEmotions (Reddit) with a vocabulary fixed at pretraining time, like a released model (3.1% of DailyDialog test tokens are then unknown). It is adapted to DailyDialog with 250, 1,000 or 4,000 labelled turns, sampled as whole conversations, choosing the epoch on 2,000 validation turns and testing on all 7,740 test turns. Mean ± standard deviation over 3 seeds (different samples and initialisations); the pretrained model is the same for all.
+
+| method | trained parameters | 250 turns | 1,000 turns | 4,000 turns | GoEmotions after (4,000) |
+|---|---:|---:|---:|---:|---:|
+| pretrained on Reddit, no adaptation | 0 | 0.158 | 0.158 | 0.158 | 0.539 |
+| same Transformer trained from scratch | 1,940,231 | 0.075 ± 0.012 | 0.126 ± 0.012 | 0.179 ± 0.016 | 0.136 |
+| classifier only | 903 | 0.184 ± 0.010 | 0.186 ± 0.007 | 0.201 ± 0.004 | 0.405 |
+| **LoRA, rank 8, all linear layers + classifier** | **25,479 (1.3%)** | 0.179 ± 0.029 | 0.198 ± 0.004 | **0.235 ± 0.007** | 0.365 |
+| full fine-tuning | 1,940,231 | 0.192 ± 0.022 | 0.205 ± 0.016 | 0.237 ± 0.010 | 0.412 |
+
+Emotions-only macro-F1 on DailyDialog test; full results in [`results/scratch/lora.json`](results/scratch/lora.json).
+
+![LoRA against full fine-tuning and training from scratch](results/figures/lora.png)
+
+- **Pretraining is what makes small data usable.** Trained from scratch, the same network reaches only 0.075 with 250 turns and 0.179 with 4,000; every pretrained variant is better at every size.
+- **LoRA matches full fine-tuning while training 1.3% of the weights.** With 4,000 turns, LoRA reaches 0.235 against 0.237 for full fine-tuning and 0.201 for training only the classifier. With 250 turns there is too little data for the extra flexibility: the classifier alone is as good, and LoRA varies most between seeds.
+- **What has to be stored per task is tiny.** The adapter is 25,479 numbers (about 100 KB) against 1.94 million (7.8 MB) for a fully fine-tuned copy. Merging it into the weights changes the outputs by at most 5e-6.
+- **LoRA did not protect what was pretrained here.** On GoEmotions it ends lower than full fine-tuning (0.365 vs 0.412 at 4,000 turns). Two things contribute: LoRA used the higher learning rate that suited it (2e-3 against 5e-4 for full fine-tuning), and the classifier is shared between both tasks. Switching the adapters off recovers 0.48 to 0.51 but not the original 0.539, because the classifier was retrained; keeping a separate classifier per task would restore it exactly.
+- These are small-data numbers (at most 5% of the training set). With all 87,170 turns, the from-scratch TextCNN above reaches 0.399.
+
+```bash
+DAILYDIALOG_DIR=path/to/dailydialog python -m src.scratch.lora   # about 25 minutes on a 4-core CPU
+python -m pytest tests/test_lora.py
+```
+
+The tests check that LoRA starts exactly at the pretrained model, that only the adapters and the classifier are trainable (with the exact parameter count), that training leaves the frozen weights untouched, and that merging gives the same outputs and can be undone.
+
 ## Key findings
 
 - **Emotion detection does not transfer well from social media to conversation.** Trained on Reddit comments, the fine-tuned DistilRoBERTa reaches 0.61 emotions-only macro-F1 in its own domain but only 0.18 on DailyDialog. Training on dialogue itself roughly doubles that, to 0.35.
@@ -276,6 +307,7 @@ src/
     layers.py        attention pooling, multi-head self-attention, Transformer block
     models.py        TextCNN, BiLSTM + attention, Transformer, hierarchical context model
     train.py         training loop, multi-seed evaluation
+    lora.py          LoRA from scratch: low-rank adapters, merging, pretrain-then-adapt experiment
     summary.py       builds results/scratch/summary.md (mean ± std)
 serve/               production service for the from-scratch TextCNN
   export.py          trains and exports to ONNX with vocabulary and reference statistics
