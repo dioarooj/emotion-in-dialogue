@@ -208,6 +208,24 @@ The served model scores 0.418 emotions-only macro-F1 on the DailyDialog test set
 
 **Latency** ([`serve/loadtest.py`](serve/loadtest.py), measured in a 4-vCPU cloud container without GPU, one uvicorn worker, load generator on the same machine): 2.4 ms median and 3.2 ms p95 per request at one request in flight (398 requests/s); 9.8 ms median at 8 in flight (777 requests/s); batches of 32 reach about 7,500 utterances/s. Running several uvicorn workers in one container added about 40 ms per request in this setup, so the image runs one worker and scales by adding containers.
 
+### Deploying to a cluster or the cloud
+
+The same image is ready for three targets, none of which needs a cloud account to test:
+
+| target | files | how it is checked |
+|---|---|---|
+| Kubernetes | [`deploy/k8s/base`](deploy/k8s/base): Deployment (2 replicas, readiness and liveness probes on `/ready` and `/health`, CPU and memory limits, non-root user, read-only file system), Service, HorizontalPodAutoscaler (2 to 10 pods at 70% CPU), PodDisruptionBudget, all assembled with Kustomize | every change: CI starts a local cluster with [kind](https://kind.sigs.k8s.io/), loads the freshly built image, applies the manifests, waits for the rollout, sends a prediction through the Service and checks the label, then does a rolling restart and checks both replicas are ready again |
+| GitHub container registry | [`.github/workflows/release.yml`](.github/workflows/release.yml) | pushing a version tag (e.g. `v1.0.0`) publishes `ghcr.io/dioarooj/emotion-in-dialogue-api` |
+| Google Cloud Run | [`deploy/cloudrun/service.yaml`](deploy/cloudrun/service.yaml) (scales to zero, 8 requests per instance) and [`.github/workflows/deploy-cloud-run.yml`](.github/workflows/deploy-cloud-run.yml) | runs only by hand, once a project and keyless Workload Identity sign-in are set in the repository settings; it builds, pushes to Artifact Registry, deploys and smoke-tests `/ready` |
+
+The image runs one uvicorn worker, so scaling is done by adding pods (see the latency notes above). With the image published:
+
+```bash
+kubectl apply -k deploy/k8s/base
+kubectl port-forward svc/emotion-api 8080:80
+curl -s localhost:8080/v1/predict -H 'content-type: application/json' -d '{"text": "That is wonderful news!"}'
+```
+
 ### A/B testing a change to the listener
 
 Should a social robot react to emotions more often? A simple change is to answer "neutral" only when the model is at least t sure, instead of taking its most likely label. The service can run that as an A/B test ([`serve/ab.py`](serve/ab.py)): with `AB_EXPERIMENT` set, a request with a `user_id` is assigned to A or B by a hash of the user, so a user always gets the same variant; `POST /v1/feedback` records whether the reply was right and `GET /v1/experiment` reports the rates, a sample-ratio check of the traffic split, a z-test and a sequential test.
@@ -347,7 +365,10 @@ serve/               production service for the from-scratch TextCNN
   loadtest.py        latency and throughput
   model/             the exported model, vocabulary and metadata
 Dockerfile           API image (python:3.12-slim + onnxruntime, non-root, health check)
-.github/workflows/   CI: serving tests, image build and container smoke test
+deploy/k8s/base/     Kubernetes manifests (Deployment, Service, autoscaler, disruption budget) via Kustomize
+deploy/k8s/ci/       overlay used by CI on a local kind cluster
+deploy/cloudrun/     Google Cloud Run service definition
+.github/workflows/   CI: serving tests, image build, container and Kubernetes smoke tests; image release; Cloud Run deploy
 tests/               unit tests (shapes, padding masks, overfitting a tiny batch, data loading)
 app.py               Gradio demo (local)
 web/                 React + TypeScript web demo (the live Hugging Face Space)
