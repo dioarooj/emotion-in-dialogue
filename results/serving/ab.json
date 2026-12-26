@@ -1,0 +1,118 @@
+{
+  "traffic": {
+    "conversations": 1000,
+    "requests": 7740,
+    "requests_per_conversation": 7.74
+  },
+  "truth": {
+    "A": {
+      "correct": 0.8287,
+      "emotion_recall": 0.5384,
+      "says_emotion": 0.193
+    },
+    "B t=0.5": {
+      "correct": 0.8216,
+      "emotion_recall": 0.5539,
+      "says_emotion": 0.2085
+    },
+    "B t=0.6": {
+      "correct": 0.7992,
+      "emotion_recall": 0.6124,
+      "says_emotion": 0.2541
+    }
+  },
+  "design_effect": 1.864,
+  "plan": {
+    "B t=0.5": {
+      "true_difference": -0.0071,
+      "conversations_per_arm_if_independent": 5712,
+      "conversations_per_arm_clustered": 10649
+    },
+    "B t=0.6": {
+      "true_difference": -0.0295,
+      "conversations_per_arm_if_independent": 331,
+      "conversations_per_arm_clustered": 617
+    }
+  },
+  "simulation": {
+    "experiments_per_scenario": 2000,
+    "conversations_per_experiment": 1250,
+    "look_every_conversations": 25,
+    "alpha": 0.05,
+    "msprt_tau": 0.02,
+    "results": {
+      "A/A (no true difference)": {
+        "naive_once": {
+          "reject_rate": 0.1525,
+          "reject_says_b_better": 0.0705
+        },
+        "cluster_once": {
+          "reject_rate": 0.0455,
+          "reject_says_b_better": 0.019
+        },
+        "cluster_peek": {
+          "reject_rate": 0.3355,
+          "reject_says_b_better": 0.166,
+          "median_conversations_at_stop": 1250
+        },
+        "msprt_peek": {
+          "reject_rate": 0.011,
+          "reject_says_b_better": 0.004,
+          "median_conversations_at_stop": 1250
+        }
+      },
+      "A vs B t=0.6": {
+        "naive_once": {
+          "reject_rate": 0.9055,
+          "reject_says_b_better": 0.0
+        },
+        "cluster_once": {
+          "reject_rate": 0.787,
+          "reject_says_b_better": 0.0
+        },
+        "cluster_peek": {
+          "reject_rate": 0.9015,
+          "reject_says_b_better": 0.0285,
+          "median_conversations_at_stop": 350
+        },
+        "msprt_peek": {
+          "reject_rate": 0.46,
+          "reject_says_b_better": 0.0,
+          "median_conversations_at_stop": 1250
+        }
+      },
+      "A vs B t=0.5": {
+        "naive_once": {
+          "reject_rate": 0.245,
+          "reject_says_b_better": 0.0165
+        },
+        "cluster_once": {
+          "reject_rate": 0.108,
+          "reject_says_b_better": 0.004
+        },
+        "cluster_peek": {
+          "reject_rate": 0.4215,
+          "reject_says_b_better": 0.114,
+          "median_conversations_at_stop": 1250
+        },
+        "msprt_peek": {
+          "reject_rate": 0.02,
+          "reject_says_b_better": 0.0,
+          "median_conversations_at_stop": 1250
+        }
+      }
+    },
+    "msprt_with_3x_horizon": {
+      "A/A (no true difference)": {
+        "reject_rate": 0.023,
+        "reject_says_b_better": 0.0105,
+        "median_conversations_at_stop": 3750
+      },
+      "A vs B t=0.6": {
+        "reject_rate": 0.9825,
+        "reject_says_b_better": 0.0,
+        "median_conversations_at_stop": 1375
+      }
+    }
+  }
+}

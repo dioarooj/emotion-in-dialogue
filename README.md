@@ -208,6 +208,33 @@ The served model scores 0.418 emotions-only macro-F1 on the DailyDialog test set
 
 **Latency** ([`serve/loadtest.py`](serve/loadtest.py), measured in a 4-vCPU cloud container without GPU, one uvicorn worker, load generator on the same machine): 2.4 ms median and 3.2 ms p95 per request at one request in flight (398 requests/s); 9.8 ms median at 8 in flight (777 requests/s); batches of 32 reach about 7,500 utterances/s. Running several uvicorn workers in one container added about 40 ms per request in this setup, so the image runs one worker and scales by adding containers.
 
+### A/B testing a change to the listener
+
+Should a social robot react to emotions more often? A simple change is to answer "neutral" only when the model is at least t sure, instead of taking its most likely label. The service can run that as an A/B test ([`serve/ab.py`](serve/ab.py)): with `AB_EXPERIMENT` set, a request with a `user_id` is assigned to A or B by a hash of the user, so a user always gets the same variant; `POST /v1/feedback` records whether the reply was right and `GET /v1/experiment` reports the rates, a sample-ratio check of the traffic split, a z-test and a sequential test.
+
+Because DailyDialog has gold labels, replayed traffic shows the true effect, so [`serve/ab_experiment.py`](serve/ab_experiment.py) can check how often each way of reading an A/B test gets it right. On the 7,740 test turns, B with t = 0.6 recognises more emotional turns (61% against 54%) but gives 3 points fewer correct replies overall (79.9% against 82.9%); with t = 0.5 the drop is 0.7 points. Each simulated experiment draws conversations (one conversation = one user, 7.7 turns on average) with replacement, assigns them with the service's hash, and is checked every 25 conversations; 2,000 experiments per scenario, 1,250 conversations each, the size planned for 80% power against the 3-point drop.
+
+![False alarms and power of four ways to read an A/B test](results/figures/serving_ab.png)
+
+| reading of the test | false alarms, A against A | detects B (t = 0.6), 3 points worse | detects B (t = 0.5), 0.7 points worse |
+|---|---:|---:|---:|
+| requests treated as independent, read once at the planned size | **15.3%** | 91% | 25% |
+| variance by conversation (delta method), read once | 4.6% | 79% | 11% |
+| variance by conversation, stop the first time p < 0.05 | **33.6%** | 90% | 42% |
+| sequential test (mSPRT), stop when it rejects | 1.1% | 46% | 2% |
+| sequential test, allowed three times as long | 2.3% | 98% (median stop at 1,375 conversations) | |
+
+- **Treating requests as independent triples the false alarms.** Turns of the same conversation are alike, so the real variance is 1.86 times the textbook one (the design effect, measured on the replay). Ignoring it makes A look different from itself in 15% of experiments instead of 5%, and the sample-size plan comes out at 331 conversations per arm instead of the 617 that are needed.
+- **Checking a z-test as data comes in and stopping at the first p < 0.05 is worse still.** A against itself is declared different in 34% of experiments.
+- **The sequential test is safe to watch continuously, and pays with time.** mSPRT (Johari et al., 2017) keeps false alarms at 1 to 2% however often it is checked. At the fixed-test horizon it catches the 3-point drop in only 46% of experiments; allowed three times as long, it catches it in 98%, usually after about the same number of conversations as the fixed test.
+- **A 0.7-point drop is out of reach at this size.** Detecting it with 80% power would take about 10,600 conversations per arm.
+
+```bash
+DAILYDIALOG_DIR=path/to/dailydialog python -m serve.ab_experiment   # under a minute on a CPU
+AB_EXPERIMENT=neutral-threshold AB_NEUTRAL_THRESHOLD=0.6 uvicorn serve.app:app
+python -m pytest tests/test_ab.py
+```
+
 ## Time series: early-warning signals and mood forecasting in a real mood diary
 
 The models above read emotion from text. This part asks a time-series question about emotion over months: can a person's own mood ratings warn that a depressive shift is coming, and how well can tomorrow's mood be forecast? Data: the published experience-sampling diary of one person who was tapering an antidepressant (Kossakowski et al., 2017, doi:10.5334/jopd.29; the dataset behind Wichers et al., 2016, "Critical slowing down as a personalized early warning signal for depression"). 1,476 prompts over 238 days, up to ten a day. Negative affect is the mean of seven z-scored items (down, lonely, anxious, guilty, doubt, irritated, suspicious); positive affect uses five. Code: [`src/early_warning.py`](src/early_warning.py); results: [`results/early_warning/`](results/early_warning/).
@@ -313,6 +340,8 @@ serve/               production service for the from-scratch TextCNN
   export.py          trains and exports to ONNX with vocabulary and reference statistics
   app.py             FastAPI app: prediction, batch, monitor, Prometheus metrics
   monitor.py         sliding-window drift monitor (label PSI, confidence, unknown words)
+  ab.py              A/B testing: sticky assignment, clustered z-test, mSPRT, sample-ratio check, sample size
+  ab_experiment.py   simulated A/B tests on replayed labelled traffic
   textproc.py        tokenizer without PyTorch (tested against the training tokenizer)
   drift_experiment.py  replays labelled traffic to test the monitor
   loadtest.py        latency and throughput

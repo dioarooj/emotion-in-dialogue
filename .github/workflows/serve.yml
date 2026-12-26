@@ -3,9 +3,9 @@ name: serving
 on:
   push:
     branches: [main]
-    paths: ["serve/**", "tests/test_serve.py", "Dockerfile", ".dockerignore", ".github/workflows/serve.yml"]
+    paths: ["serve/**", "tests/test_serve.py", "tests/test_ab.py", "Dockerfile", ".dockerignore", ".github/workflows/serve.yml"]
   pull_request:
-    paths: ["serve/**", "tests/test_serve.py", "Dockerfile", ".dockerignore", ".github/workflows/serve.yml"]
+    paths: ["serve/**", "tests/test_serve.py", "tests/test_ab.py", "Dockerfile", ".dockerignore", ".github/workflows/serve.yml"]
   workflow_dispatch:
 
 jobs:
@@ -19,7 +19,7 @@ jobs:
           cache: pip
           cache-dependency-path: serve/requirements.txt
       - run: pip install -r serve/requirements.txt pytest httpx
-      - run: python -m pytest -q tests/test_serve.py
+      - run: python -m pytest -q tests/test_serve.py tests/test_ab.py
 
   docker:
     needs: test
