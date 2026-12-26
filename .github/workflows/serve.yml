@@ -39,5 +39,12 @@ jobs:
           python3 -c "import json; r=json.load(open('out.json')); assert r['label']=='sadness', r"
           curl -sf localhost:8000/metrics | grep -q emotion_requests_total
           docker image ls emotion-api --format 'image size: {{.Size}}'
+      - name: A/B experiment smoke test
+        run: |
+          docker run -d --name ab -p 8001:8000 -e AB_EXPERIMENT=ci -e AB_NEUTRAL_THRESHOLD=0.6 emotion-api
+          for i in $(seq 1 30); do curl -sf localhost:8001/health && break; sleep 1; done
+          curl -sf -H 'content-type: application/json' -d '{"text":"I am so happy!","user_id":"u1"}' localhost:8001/v1/predict | grep -q '"variant"'
+          curl -sf -H 'content-type: application/json' -d '{"user_id":"u1","correct":true}' localhost:8001/v1/feedback
+          curl -sf localhost:8001/v1/experiment | grep -q '"srm_p"'
       - if: always()
-        run: docker logs api
+        run: docker logs api; docker logs ab || true

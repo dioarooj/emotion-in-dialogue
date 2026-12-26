@@ -8,7 +8,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
 WORKDIR /app
 COPY serve/requirements.txt serve/requirements.txt
 RUN pip install -r serve/requirements.txt
-COPY serve/__init__.py serve/app.py serve/monitor.py serve/textproc.py serve/
+COPY serve/__init__.py serve/app.py serve/ab.py serve/monitor.py serve/textproc.py serve/
 COPY serve/model serve/model
 
 RUN useradd --create-home --uid 10001 app
