@@ -1,0 +1,37 @@
+name: deploy-cloud-run
+
+# Deploys the API to Google Cloud Run. Only runs by hand, and only once these
+# repository settings exist (Settings > Secrets and variables > Actions):
+#   variables GCP_PROJECT, GCP_REGION
+#   secrets   GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_SERVICE_ACCOUNT
+# Keyless sign-in through Workload Identity Federation, so no key file is stored.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: vars.GCP_PROJECT != ''
+    env:
+      IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT }}/emotion/emotion-api:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - run: gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet
+      - run: docker build -t "$IMAGE" . && docker push "$IMAGE"
+      - name: Deploy
+        run: |
+          sed -e "s#REGION-docker.pkg.dev/PROJECT/emotion/emotion-api:latest#$IMAGE#" deploy/cloudrun/service.yaml > service.yaml
+          gcloud run services replace service.yaml --region "${{ vars.GCP_REGION }}"
+      - name: Smoke test
+        run: |
+          URL=$(gcloud run services describe emotion-api --region "${{ vars.GCP_REGION }}" --format 'value(status.url)')
+          curl -sf "$URL/ready"

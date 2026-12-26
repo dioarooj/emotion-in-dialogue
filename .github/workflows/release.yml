@@ -1,0 +1,31 @@
+name: release-image
+
+# Builds the API image and pushes it to GitHub's container registry
+# (ghcr.io/dioarooj/emotion-in-dialogue-api). Needs no cloud account.
+# Runs when a version tag such as v1.0.0 is pushed, or by hand.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/dioarooj/emotion-in-dialogue-api:latest
+            ghcr.io/dioarooj/emotion-in-dialogue-api:${{ github.ref_name }}

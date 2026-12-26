@@ -1,0 +1,26 @@
+# Google Cloud Run service (Knative format). Replace PROJECT and REGION, then:
+#   gcloud run services replace deploy/cloudrun/service.yaml --region REGION
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: emotion-api
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "10"
+    spec:
+      containerConcurrency: 8
+      timeoutSeconds: 30
+      containers:
+        - image: REGION-docker.pkg.dev/PROJECT/emotion/emotion-api:latest
+          ports: [{containerPort: 8000}]
+          env:
+            - {name: ORT_THREADS, value: "1"}
+          resources:
+            limits: {cpu: "1", memory: 512Mi}
+          startupProbe:
+            httpGet: {path: /ready, port: 8000}
+          livenessProbe:
+            httpGet: {path: /health, port: 8000}

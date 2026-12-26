@@ -1,0 +1,8 @@
+# CI overlay: the image built in the workflow and loaded into the kind cluster.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [..]
+images:
+  - name: ghcr.io/dioarooj/emotion-in-dialogue-api
+    newName: emotion-api
+    newTag: ci

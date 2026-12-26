@@ -3,9 +3,9 @@ name: serving
 on:
   push:
     branches: [main]
-    paths: ["serve/**", "tests/test_serve.py", "tests/test_ab.py", "Dockerfile", ".dockerignore", ".github/workflows/serve.yml"]
+    paths: ["serve/**", "tests/test_serve.py", "tests/test_ab.py", "Dockerfile", ".dockerignore", "deploy/**", ".github/workflows/serve.yml"]
   pull_request:
-    paths: ["serve/**", "tests/test_serve.py", "tests/test_ab.py", "Dockerfile", ".dockerignore", ".github/workflows/serve.yml"]
+    paths: ["serve/**", "tests/test_serve.py", "tests/test_ab.py", "Dockerfile", ".dockerignore", "deploy/**", ".github/workflows/serve.yml"]
   workflow_dispatch:
 
 jobs:
@@ -48,3 +48,35 @@ jobs:
           curl -sf localhost:8001/v1/experiment | grep -q '"srm_p"'
       - if: always()
         run: docker logs api; docker logs ab || true
+
+  kubernetes:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: ci
+      - name: Build the image and load it into the cluster
+        run: |
+          docker build -t emotion-api:ci .
+          kind load docker-image emotion-api:ci --name ci
+      - name: Deploy the manifests
+        run: |
+          kubectl apply -k deploy/k8s/ci
+          kubectl rollout status deployment/emotion-api --timeout=180s
+          kubectl get pods -o wide
+      - name: Smoke test through the service
+        run: |
+          kubectl port-forward svc/emotion-api 8080:80 &
+          for i in $(seq 1 30); do curl -sf localhost:8080/health && break; sleep 1; done
+          curl -sf -H 'content-type: application/json' \
+               -d '{"text":"I really miss my grandmother, I feel so sad."}' localhost:8080/v1/predict | tee out.json
+          python3 -c "import json; r=json.load(open('out.json')); assert r['label']=='sadness', r"
+      - name: Rolling restart completes with both replicas ready
+        run: |
+          kubectl rollout restart deployment/emotion-api
+          kubectl rollout status deployment/emotion-api --timeout=180s
+          test "$(kubectl get deployment emotion-api -o jsonpath='{.status.readyReplicas}')" = 2
+      - if: always()
+        run: kubectl describe pods; kubectl logs -l app=emotion-api --tail=50
