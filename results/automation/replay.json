@@ -1,0 +1,66 @@
+{
+  "turns": 7740,
+  "sample": "all test turns",
+  "same_prediction_as_api": 7740,
+  "same_route_as_rules": 7740,
+  "ids_preserved": true,
+  "latency_ms_direct_api": {
+    "p50": 3.26,
+    "p95": 4.2
+  },
+  "latency_ms_through_n8n": {
+    "p50": 32.42,
+    "p95": 41.97
+  },
+  "routing": {
+    "messages": 7740,
+    "gold_negative": 284,
+    "escalate_precision": 0.4395,
+    "escalate_recall": 0.3451,
+    "negative_reaching_a_person": 0.4754,
+    "share_of_traffic_to_people": 0.0548,
+    "non_negative_sent_to_people": 289,
+    "positive_route_precision_joy": 0.5636,
+    "by_route": {
+      "escalate": {
+        "messages": 223,
+        "share_gold_negative": 0.4395
+      },
+      "review": {
+        "messages": 201,
+        "share_gold_negative": 0.1841
+      },
+      "positive": {
+        "messages": 1045,
+        "share_gold_negative": 0.0067
+      },
+      "standard": {
+        "messages": 6271,
+        "share_gold_negative": 0.0226
+      }
+    }
+  },
+  "queues": [
+    [
+      "escalate",
+      "human-now",
+      15
+    ],
+    [
+      "positive",
+      "testimonials",
+      1440
+    ],
+    [
+      "review",
+      "human-review",
+      240
+    ],
+    [
+      "standard",
+      "auto-reply",
+      1440
+    ]
+  ],
+  "hardware": "CPU, one request at a time, API and n8n on the same machine"
+}

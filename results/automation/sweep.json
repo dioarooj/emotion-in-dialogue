@@ -1,0 +1,307 @@
+{
+  "turns": 7740,
+  "gold_negative": 284,
+  "grid": [
+    {
+      "escalateAt": 0.3,
+      "reviewAt": 0.1,
+      "negative_reaching_a_person": 0.6303,
+      "negative_escalated": 0.3768,
+      "share_of_traffic_to_people": 0.107,
+      "precision_people": 0.2162
+    },
+    {
+      "escalateAt": 0.3,
+      "reviewAt": 0.15,
+      "negative_reaching_a_person": 0.581,
+      "negative_escalated": 0.3768,
+      "share_of_traffic_to_people": 0.0776,
+      "precision_people": 0.2745
+    },
+    {
+      "escalateAt": 0.3,
+      "reviewAt": 0.2,
+      "negative_reaching_a_person": 0.5141,
+      "negative_escalated": 0.3768,
+      "share_of_traffic_to_people": 0.0636,
+      "precision_people": 0.2967
+    },
+    {
+      "escalateAt": 0.3,
+      "reviewAt": 0.25,
+      "negative_reaching_a_person": 0.4754,
+      "negative_escalated": 0.3768,
+      "share_of_traffic_to_people": 0.0548,
+      "precision_people": 0.3184
+    },
+    {
+      "escalateAt": 0.3,
+      "reviewAt": 0.3,
+      "negative_reaching_a_person": 0.4542,
+      "negative_escalated": 0.3768,
+      "share_of_traffic_to_people": 0.0487,
+      "precision_people": 0.3422
+    },
+    {
+      "escalateAt": 0.3,
+      "reviewAt": 0.4,
+      "negative_reaching_a_person": 0.4085,
+      "negative_escalated": 0.3768,
+      "share_of_traffic_to_people": 0.0386,
+      "precision_people": 0.388
+    },
+    {
+      "escalateAt": 0.3,
+      "reviewAt": 1.01,
+      "negative_reaching_a_person": 0.3768,
+      "negative_escalated": 0.3768,
+      "share_of_traffic_to_people": 0.0327,
+      "precision_people": 0.4229
+    },
+    {
+      "escalateAt": 0.4,
+      "reviewAt": 0.1,
+      "negative_reaching_a_person": 0.6303,
+      "negative_escalated": 0.3592,
+      "share_of_traffic_to_people": 0.107,
+      "precision_people": 0.2162
+    },
+    {
+      "escalateAt": 0.4,
+      "reviewAt": 0.15,
+      "negative_reaching_a_person": 0.581,
+      "negative_escalated": 0.3592,
+      "share_of_traffic_to_people": 0.0776,
+      "precision_people": 0.2745
+    },
+    {
+      "escalateAt": 0.4,
+      "reviewAt": 0.2,
+      "negative_reaching_a_person": 0.5141,
+      "negative_escalated": 0.3592,
+      "share_of_traffic_to_people": 0.0636,
+      "precision_people": 0.2967
+    },
+    {
+      "escalateAt": 0.4,
+      "reviewAt": 0.25,
+      "negative_reaching_a_person": 0.4754,
+      "negative_escalated": 0.3592,
+      "share_of_traffic_to_people": 0.0548,
+      "precision_people": 0.3184
+    },
+    {
+      "escalateAt": 0.4,
+      "reviewAt": 0.3,
+      "negative_reaching_a_person": 0.4542,
+      "negative_escalated": 0.3592,
+      "share_of_traffic_to_people": 0.0487,
+      "precision_people": 0.3422
+    },
+    {
+      "escalateAt": 0.4,
+      "reviewAt": 0.4,
+      "negative_reaching_a_person": 0.4085,
+      "negative_escalated": 0.3592,
+      "share_of_traffic_to_people": 0.0386,
+      "precision_people": 0.388
+    },
+    {
+      "escalateAt": 0.4,
+      "reviewAt": 1.01,
+      "negative_reaching_a_person": 0.3592,
+      "negative_escalated": 0.3592,
+      "share_of_traffic_to_people": 0.0311,
+      "precision_people": 0.4232
+    },
+    {
+      "escalateAt": 0.5,
+      "reviewAt": 0.1,
+      "negative_reaching_a_person": 0.6303,
+      "negative_escalated": 0.3451,
+      "share_of_traffic_to_people": 0.107,
+      "precision_people": 0.2162
+    },
+    {
+      "escalateAt": 0.5,
+      "reviewAt": 0.15,
+      "negative_reaching_a_person": 0.581,
+      "negative_escalated": 0.3451,
+      "share_of_traffic_to_people": 0.0776,
+      "precision_people": 0.2745
+    },
+    {
+      "escalateAt": 0.5,
+      "reviewAt": 0.2,
+      "negative_reaching_a_person": 0.5141,
+      "negative_escalated": 0.3451,
+      "share_of_traffic_to_people": 0.0636,
+      "precision_people": 0.2967
+    },
+    {
+      "escalateAt": 0.5,
+      "reviewAt": 0.25,
+      "negative_reaching_a_person": 0.4754,
+      "negative_escalated": 0.3451,
+      "share_of_traffic_to_people": 0.0548,
+      "precision_people": 0.3184
+    },
+    {
+      "escalateAt": 0.5,
+      "reviewAt": 0.3,
+      "negative_reaching_a_person": 0.4542,
+      "negative_escalated": 0.3451,
+      "share_of_traffic_to_people": 0.0487,
+      "precision_people": 0.3422
+    },
+    {
+      "escalateAt": 0.5,
+      "reviewAt": 0.4,
+      "negative_reaching_a_person": 0.4085,
+      "negative_escalated": 0.3451,
+      "share_of_traffic_to_people": 0.0386,
+      "precision_people": 0.388
+    },
+    {
+      "escalateAt": 0.5,
+      "reviewAt": 1.01,
+      "negative_reaching_a_person": 0.3451,
+      "negative_escalated": 0.3451,
+      "share_of_traffic_to_people": 0.0288,
+      "precision_people": 0.4395
+    },
+    {
+      "escalateAt": 0.6,
+      "reviewAt": 0.1,
+      "negative_reaching_a_person": 0.6303,
+      "negative_escalated": 0.2958,
+      "share_of_traffic_to_people": 0.107,
+      "precision_people": 0.2162
+    },
+    {
+      "escalateAt": 0.6,
+      "reviewAt": 0.15,
+      "negative_reaching_a_person": 0.581,
+      "negative_escalated": 0.2958,
+      "share_of_traffic_to_people": 0.0776,
+      "precision_people": 0.2745
+    },
+    {
+      "escalateAt": 0.6,
+      "reviewAt": 0.2,
+      "negative_reaching_a_person": 0.5141,
+      "negative_escalated": 0.2958,
+      "share_of_traffic_to_people": 0.0636,
+      "precision_people": 0.2967
+    },
+    {
+      "escalateAt": 0.6,
+      "reviewAt": 0.25,
+      "negative_reaching_a_person": 0.4754,
+      "negative_escalated": 0.2958,
+      "share_of_traffic_to_people": 0.0548,
+      "precision_people": 0.3184
+    },
+    {
+      "escalateAt": 0.6,
+      "reviewAt": 0.3,
+      "negative_reaching_a_person": 0.4542,
+      "negative_escalated": 0.2958,
+      "share_of_traffic_to_people": 0.0487,
+      "precision_people": 0.3422
+    },
+    {
+      "escalateAt": 0.6,
+      "reviewAt": 0.4,
+      "negative_reaching_a_person": 0.4085,
+      "negative_escalated": 0.2958,
+      "share_of_traffic_to_people": 0.0386,
+      "precision_people": 0.388
+    },
+    {
+      "escalateAt": 0.6,
+      "reviewAt": 1.01,
+      "negative_reaching_a_person": 0.2958,
+      "negative_escalated": 0.2958,
+      "share_of_traffic_to_people": 0.0242,
+      "precision_people": 0.4492
+    },
+    {
+      "escalateAt": 0.7,
+      "reviewAt": 0.1,
+      "negative_reaching_a_person": 0.6303,
+      "negative_escalated": 0.2782,
+      "share_of_traffic_to_people": 0.107,
+      "precision_people": 0.2162
+    },
+    {
+      "escalateAt": 0.7,
+      "reviewAt": 0.15,
+      "negative_reaching_a_person": 0.581,
+      "negative_escalated": 0.2782,
+      "share_of_traffic_to_people": 0.0776,
+      "precision_people": 0.2745
+    },
+    {
+      "escalateAt": 0.7,
+      "reviewAt": 0.2,
+      "negative_reaching_a_person": 0.5141,
+      "negative_escalated": 0.2782,
+      "share_of_traffic_to_people": 0.0636,
+      "precision_people": 0.2967
+    },
+    {
+      "escalateAt": 0.7,
+      "reviewAt": 0.25,
+      "negative_reaching_a_person": 0.4754,
+      "negative_escalated": 0.2782,
+      "share_of_traffic_to_people": 0.0548,
+      "precision_people": 0.3184
+    },
+    {
+      "escalateAt": 0.7,
+      "reviewAt": 0.3,
+      "negative_reaching_a_person": 0.4542,
+      "negative_escalated": 0.2782,
+      "share_of_traffic_to_people": 0.0487,
+      "precision_people": 0.3422
+    },
+    {
+      "escalateAt": 0.7,
+      "reviewAt": 0.4,
+      "negative_reaching_a_person": 0.4085,
+      "negative_escalated": 0.2782,
+      "share_of_traffic_to_people": 0.0386,
+      "precision_people": 0.388
+    },
+    {
+      "escalateAt": 0.7,
+      "reviewAt": 1.01,
+      "negative_reaching_a_person": 0.2782,
+      "negative_escalated": 0.2782,
+      "share_of_traffic_to_people": 0.0205,
+      "precision_people": 0.4969
+    }
+  ],
+  "cheapest_setting_for_recall": {
+    "50%": {
+      "escalateAt": 0.3,
+      "reviewAt": 0.2,
+      "negative_reaching_a_person": 0.5141,
+      "negative_escalated": 0.3768,
+      "share_of_traffic_to_people": 0.0636,
+      "precision_people": 0.2967
+    },
+    "60%": {
+      "escalateAt": 0.3,
+      "reviewAt": 0.1,
+      "negative_reaching_a_person": 0.6303,
+      "negative_escalated": 0.3768,
+      "share_of_traffic_to_people": 0.107,
+      "precision_people": 0.2162
+    },
+    "70%": null,
+    "80%": null
+  },
+  "note": "reviewAt 1.01 switches the review route off"
+}

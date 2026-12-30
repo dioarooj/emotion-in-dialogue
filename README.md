@@ -253,6 +253,61 @@ AB_EXPERIMENT=neutral-threshold AB_NEUTRAL_THRESHOLD=0.6 uvicorn serve.app:app
 python -m pytest tests/test_ab.py
 ```
 
+## Workflow automation: routing messages by emotion with n8n
+
+The API above answers one question per message. In a support inbox or a study chat the next step is a
+decision: who looks at this message, and how soon? [`automation/`](automation/) does that as an
+[n8n](https://n8n.io) workflow that calls the API:
+
+```
+Webhook (POST id, text) ─▶ Emotion API /v1/predict ─▶ Routing rules (Code node) ─▶ Switch ─┬─▶ escalate → human-now, 15 min
+                                                                                          ├─▶ review   → human-review, 4 h
+                                                                                          ├─▶ positive → testimonials
+                                                                                          └─▶ standard → auto-reply
+```
+
+- **Rules:** a message is escalated when its top emotion is anger, disgust, fear or sadness with
+  confidence ≥ 0.5. It goes to review when the four negative emotions together reach 0.25. Joy ≥ 0.5 goes
+  to the positive queue, and everything else to the standard queue.
+- **Rules in one file:** the rules live in [`triage_rules.js`](automation/triage_rules.js), and
+  [`build_workflow.js`](automation/build_workflow.js) copies them into the workflow's Code node. So the
+  importable [`emotion_triage.workflow.json`](automation/emotion_triage.workflow.json) and the tests use
+  the same code, and CI fails if the committed workflow is out of date.
+- **Tested in a real n8n server:** CI starts the API container and the official n8n image, imports and
+  publishes the workflow, and posts messages to the webhook ([`automation.yml`](.github/workflows/automation.yml)).
+
+**Replay of all 7,740 DailyDialog test turns through n8n** ([`replay.json`](results/automation/replay.json),
+CPU, one request at a time, API and n8n on the same machine):
+
+| | result |
+|---|---|
+| n8n returns the same label and confidence as the API | 7,740 / 7,740 |
+| n8n routes like the rules run outside n8n | 7,740 / 7,740 |
+| latency, API alone (p50 / p95) | 3.3 / 4.2 ms |
+| latency through n8n (p50 / p95) | 32.4 / 42.0 ms |
+| messages sent to a person (escalate + review) | 424 (5.5% of traffic) |
+| negative turns that reach a person | 135 of 284 (47.5%) |
+| precision of the escalate queue | 0.44 |
+
+- **The workflow is reliable, but the model limits it.** n8n adds about 29 ms per message and changes
+  nothing. Only 47.5% of the turns people labelled as anger, disgust, fear or sadness reach a person, and
+  more than half of the messages people see are not negative.
+- **The review route is cheap.** Without it, 34.5% of negative turns reach a person, with 2.9% of
+  traffic. The default review threshold (0.25) raises that to 47.5% for 5.5% of traffic. Lowering it to
+  0.1 gets 63% for 10.7% of traffic ([`sweep.json`](results/automation/sweep.json), 35 threshold pairs).
+  No setting in the grid gets 70% of negative turns to a person, so a fully automatic inbox would still
+  miss many upset customers.
+
+```bash
+uvicorn serve.app:app --port 8000                      # the emotion API
+node automation/build_workflow.js                      # rebuild the workflow after changing the rules
+n8n import:workflow --input=automation/emotion_triage.workflow.json
+n8n publish:workflow --id=emotionTriage01 && N8N_BLOCK_ENV_ACCESS_IN_NODE=false n8n start
+DAILYDIALOG_DIR=path/to/dailydialog python -m automation.replay --n 0   # all test turns, about 5 minutes
+DAILYDIALOG_DIR=path/to/dailydialog python -m automation.sweep          # threshold grid, no n8n needed
+node --test automation/*.test.js && python -m pytest tests/test_automation.py
+```
+
 ## Time series: early-warning signals and mood forecasting in a real mood diary
 
 The models above read emotion from text. This part asks a time-series question about emotion over months: can a person's own mood ratings warn that a depressive shift is coming, and how well can tomorrow's mood be forecast? Data: the published experience-sampling diary of one person who was tapering an antidepressant (Kossakowski et al., 2017, doi:10.5334/jopd.29; the dataset behind Wichers et al., 2016, "Critical slowing down as a personalized early warning signal for depression"). 1,476 prompts over 238 days, up to ten a day. Negative affect is the mean of seven z-scored items (down, lonely, anxious, guilty, doubt, irritated, suspicious); positive affect uses five. Code: [`src/early_warning.py`](src/early_warning.py); results: [`results/early_warning/`](results/early_warning/).
@@ -364,6 +419,11 @@ serve/               production service for the from-scratch TextCNN
   drift_experiment.py  replays labelled traffic to test the monitor
   loadtest.py        latency and throughput
   model/             the exported model, vocabulary and metadata
+automation/          n8n workflow that routes messages by emotion
+  triage_rules.js    routing rules (also run in the workflow's Code node)
+  build_workflow.js  writes emotion_triage.workflow.json from the rules
+  replay.py          replays DailyDialog test turns through n8n and scores the routing
+  sweep.py           threshold grid: missed negative messages versus work for people
 Dockerfile           API image (python:3.12-slim + onnxruntime, non-root, health check)
 deploy/k8s/base/     Kubernetes manifests (Deployment, Service, autoscaler, disruption budget) via Kustomize
 deploy/k8s/ci/       overlay used by CI on a local kind cluster

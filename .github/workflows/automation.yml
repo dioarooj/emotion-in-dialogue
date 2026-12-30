@@ -1,0 +1,69 @@
+name: automation
+
+on:
+  push:
+    branches: [main]
+    paths: ["automation/**", "tests/test_automation.py", "serve/**", "Dockerfile", ".github/workflows/automation.yml"]
+  pull_request:
+    paths: ["automation/**", "tests/test_automation.py", "serve/**", "Dockerfile", ".github/workflows/automation.yml"]
+  workflow_dispatch:
+
+env:
+  N8N_IMAGE: n8nio/n8n:2.50.22
+  DD: https://raw.githubusercontent.com/gguibon/ProtoSeq/ba224e89fe62378263192ebf5e15ff5a46e98efb/data/test
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test automation/*.test.js
+      - name: Committed workflow is up to date with the rules
+        run: |
+          node automation/build_workflow.js
+          git diff --exit-code automation/emotion_triage.workflow.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest numpy pandas requests
+      - run: python -m pytest -q tests/test_automation.py
+
+  n8n-end-to-end:
+    needs: rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the emotion API
+        run: |
+          docker build -t emotion-api .
+          docker run -d --name api --network host emotion-api
+      - name: Start n8n with the workflow imported and published
+        run: |
+          docker run -d --name n8n --network host \
+            -e N8N_BLOCK_ENV_ACCESS_IN_NODE=false -e EMOTION_API_URL=http://localhost:8000 \
+            -e N8N_DIAGNOSTICS_ENABLED=false -e N8N_PERSONALIZATION_ENABLED=false \
+            -v "$PWD/automation:/wf:ro" --entrypoint sh "$N8N_IMAGE" -c \
+            "n8n import:workflow --input=/wf/emotion_triage.workflow.json && n8n publish:workflow --id=emotionTriage01 && n8n start"
+          for i in $(seq 1 60); do curl -sf localhost:8000/health >/dev/null && curl -sf localhost:5678/healthz >/dev/null && break; sleep 2; done
+          sleep 5
+      - name: Smoke test the webhook
+        run: |
+          curl -sf -H 'content-type: application/json' -d '{"id":1,"text":"I am so angry at you, this is unacceptable!"}' \
+               localhost:5678/webhook/emotion-triage | tee out.json
+          python3 -c "import json; r=json.load(open('out.json')); assert r['route']=='escalate' and r['queue']=='human-now', r"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Replay 500 DailyDialog test turns through n8n
+        run: |
+          pip install numpy pandas requests
+          mkdir -p dd && for k in "" _emotion; do curl -sfL "$DD/dialogues${k}_test.txt" -o "dd/dialogues${k}_test.txt"; done
+          DAILYDIALOG_DIR=dd python -m automation.replay --n 500 --out replay-ci.json
+      - if: failure()
+        run: docker logs n8n | tail -50; docker logs api | tail -20
