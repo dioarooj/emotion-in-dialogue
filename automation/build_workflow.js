@@ -34,7 +34,7 @@ const nodes = [
     id: "a2", name: "Emotion API", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [220, 300],
     parameters: {
       method: "POST",
-      url: "={{ $env.EMOTION_API_URL || 'http://localhost:8000' }}/v1/predict",
+      url: "={{ $env.EMOTION_API_URL || 'http://127.0.0.1:8000' }}/v1/predict",
       sendBody: true, specifyBody: "json", jsonBody: "={{ JSON.stringify({ text: $json.body.text }) }}",
       options: { timeout: 10000 },
     },
